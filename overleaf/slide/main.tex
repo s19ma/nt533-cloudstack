@@ -1,0 +1,297 @@
+% !TeX program = xelatex
+% NT533.R11 — Nhóm 2
+% Ảnh đặt trong images/ theo hướng dẫn ở HUONG-DAN.md.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{tikz}
+\setsansfont{texgyreheros-regular.otf}[Path=fonts/,BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf,BoldItalicFont=texgyreheros-bolditalic.otf]
+\setmainfont{texgyreschola-regular.otf}[Path=fonts/,BoldFont=texgyreschola-bold.otf,ItalicFont=texgyreschola-italic.otf,BoldItalicFont=texgyreschola-bolditalic.otf]
+
+\definecolor{ink}{HTML}{18334E}
+\definecolor{blue}{HTML}{234C82}
+\definecolor{teal}{HTML}{26747D}
+\definecolor{faint}{HTML}{EDF4F8}
+\definecolor{muted}{HTML}{42576C}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{footleft}{bg=blue,fg=white}
+\setbeamercolor{footright}{bg=teal,fg=white}
+\setbeamerfont{frametitle}{family=\rmfamily,series=\bfseries,size=\Large}
+\setbeamersize{text margin left=.68cm,text margin right=.68cm}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamertemplate{headline}{%
+  \vspace{.19cm}%
+  \hbox to \paperwidth{\hskip.68cm%
+    \raisebox{-.1cm}{\includegraphics[height=.48cm]{images/branding/uit-logo.png}}%
+    \hfill{\color{blue}\scriptsize\bfseries TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN • ĐHQG-HCM}%
+    \hskip.68cm}%
+  \vspace{.10cm}%
+  \hbox to \paperwidth{\hskip.68cm{\color{teal}\rule{\dimexpr\paperwidth-1.36cm\relax}{.45pt}}\hfil}%
+}
+\setbeamertemplate{frametitle}{%
+  \vspace{.21cm}%
+  {\scriptsize\bfseries\color{teal}\insertsectionhead\par}%
+  \vspace{.05cm}{\usebeamerfont{frametitle}\insertframetitle\par}\vspace{.1cm}%
+}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.76\paperwidth,ht=.31cm,dp=.13cm,leftskip=.68cm]{footleft}%
+      \scriptsize NT533.R11\quad / \quad Nhóm 2\quad / \quad Apache CloudStack
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.24\paperwidth,ht=.31cm,dp=.13cm,rightskip=.68cm]{footright}%
+      \hfill\scriptsize\insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}}%
+}
+\newcommand{\slideimage}[3]{\includegraphics[width=#1,height=#2,keepaspectratio]{#3}\par}
+\newcommand{\labnote}[1]{\par\vspace{.19cm}\noindent{\color{teal}\rule{\linewidth}{.45pt}}\par
+  \vspace{.04cm}{\raggedright\scriptsize\color{muted}#1\par}}
+\newcommand{\datarow}[2]{\par\noindent{\color{blue}\bfseries #1}\par
+  \vspace{.035cm}{\raggedright #2\par}\vspace{.17cm}}
+\newcommand{\feature}[2]{\vspace{.10cm}{\color{teal}\rule{\linewidth}{.7pt}}\par
+  \vspace{.15cm}{\color{blue}\bfseries #1\par}\vspace{.12cm}{\raggedright #2\par}}
+
+\begin{document}
+\begin{frame}[c]
+\centering
+{\small\bfseries\color{teal} HỆ TÍNH TOÁN PHÂN BỐ \enspace / \enspace NT533.R11\par}
+\vspace{.28cm}
+{\rmfamily\bfseries\Huge Private Cloud đa nút\\[.06cm] sử dụng Apache CloudStack\par}
+\vspace{.18cm}
+{\large Thiết kế và triển khai hạ tầng IaaS\par}
+\vspace{.13cm}
+{\color{teal}\rule{3cm}{.45pt}\par}
+\vspace{.19cm}
+{\small\textbf{Nhóm 2} \quad / \quad GVHD: Thầy Bùi Thanh Bình\par}
+\vspace{.16cm}
+{\small
+\begin{tabular}{@{}ll@{\hspace{1.15cm}}ll@{}}
+23520087 & Phan Nguyễn Việt Bắc & 23521368 & Cao Tài\\
+23520071 & Phan Đức Anh & 23520334 & Nguyễn Minh Dũng
+\end{tabular}}
+\end{frame}
+
+\section{01 / TỔNG QUAN}
+
+% Slide 02
+\begin{frame}[c]{Mục tiêu đồ án}
+\begin{columns}[T,onlytextwidth]
+\column{.313\textwidth}
+\feature{Cấp phát}{Tạo máy ảo Ubuntu từ template và quản lý tài nguyên tập trung.}
+\column{.313\textwidth}
+\feature{Điều phối}{Chuyển VM chủ động giữa hai KVM Host trong cùng Cluster.}
+\column{.313\textwidth}
+\feature{Phục hồi}{Khảo sát High Availability khi Host đang chứa VM gặp sự cố.}
+\end{columns}
+\labnote{Phạm vi: Apache CloudStack IaaS trên môi trường ảo hóa lồng nhau.}
+\end{frame}
+
+% Slide 03
+\begin{frame}[c]{Apache CloudStack và mô hình IaaS}
+\begin{columns}[T,onlytextwidth]
+\column{.313\textwidth}
+\feature{Management}{Web UI/API tiếp nhận yêu cầu, điều phối tài nguyên và lưu metadata trong MySQL.}
+\column{.313\textwidth}
+\feature{Compute}{KVM/QEMU chạy máy ảo; libvirt và CloudStack Agent thực thi các tác vụ.}
+\column{.313\textwidth}
+\feature{Network \& Storage}{Shared Guest Network kết nối VM; NFS cung cấp lưu trữ dùng chung.}
+\end{columns}
+\labnote{CloudStack 4.22.1.1 \textperiodcentered{} Quản trị hạ tầng tập trung.}
+\end{frame}
+\section{02 / THIẾT KẾ}
+
+% Slide 04
+\begin{frame}[c]{Kiến trúc hệ thống}
+\centering
+\begin{tikzpicture}[node distance=0pt, every node/.style={font=\small,align=center}]
+  \tikzset{host/.style={draw=blue!55,fill=faint,rounded corners=2pt,
+                        text width=3.45cm,minimum height=1.35cm}}
+  \node[host] (mgmt) at (-4.55,0) {\textbf{cloud-mgmt}\\10.53.0.10\\{\scriptsize Management, MySQL, NFS}};
+  \node[host] (one) at (0,0) {\textbf{kvm-01}\\10.53.0.11\\{\scriptsize CloudStack Agent, KVM}};
+  \node[host] (two) at (4.55,0) {\textbf{kvm-02}\\10.53.0.12\\{\scriptsize CloudStack Agent, KVM}};
+  \draw[teal,thick] (-4.55,-1.05) -- (4.55,-1.05);
+  \foreach \host/\xx in {mgmt/-4.55,one/0,two/4.55}{\draw[teal,thick] (\host.south) -- (\xx,-1.05);}
+  \node[anchor=north,text=teal] at (0,-1.12) {\textbf{VMnet2 / 10.53.0.0/24 / Shared Primary NFS}};
+\end{tikzpicture}\par
+\labnote{3 Ubuntu 24.04 VM trên VMware Workstation. CloudStack 4.22.1.1.}
+\end{frame}
+
+% Slide 05
+\begin{frame}[c]{Cấu hình môi trường thử nghiệm}
+\centering
+{\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{lrrr}
+\textbf{Nút} & \textbf{vCPU} & \textbf{RAM} & \textbf{Đĩa}\\
+\hline
+cloud-mgmt & 4 & 6 GB & 100 GB\\
+kvm-01 & 4 & 6 GB & 40 GB\\
+kvm-02 & 4 & 6 GB & 40 GB
+\end{tabular}\par}
+\vspace{.25cm}
+Ubuntu 24.04, VMware Workstation và nested KVM\par
+\labnote{Thông số theo bảng cấu hình trong báo cáo; tài nguyên khả dụng cần đo trên từng máy.}
+\end{frame}
+
+% Slide 06
+\begin{frame}[c]{Tổ chức tài nguyên CloudStack}
+\begin{columns}[T,onlytextwidth]
+\column{.43\textwidth}
+\datarow{ZONE}{NT533-Basic}
+\datarow{POD}{Pod-01}
+\datarow{CLUSTER}{KVM-Cluster-01}
+\datarow{HOSTS}{kvm-01  /  kvm-02}
+\column{.54\textwidth}
+\centering\slideimage{\linewidth}{4.5cm}{images/cloudstack/dashboard.png}
+{\scriptsize Dashboard CloudStack (Hình 3.3)\par}\end{columns}
+\end{frame}
+
+% Slide 07
+\begin{frame}[c]{Mạng và lưu trữ dùng chung}
+\datarow{VMnet2 \textperiodcentered{} Host-only}{10.53.0.0/24 — mạng nội bộ, cloudbr0 trên KVM}
+\datarow{VMnet8 \textperiodcentered{} NAT}{Kết nối ra ngoài qua ens33}
+\datarow{Primary NFS}{/export/primary — volume máy ảo}
+\datarow{Secondary NFS}{/export/secondary — template và ISO}
+\labnote{NFS Server: 10.53.0.10. Shared Primary hỗ trợ di chuyển VM giữa hai Host.}
+\end{frame}
+
+% Slide 08
+\begin{frame}[c]{Kết nối mạng Guest}
+\datarow{Mạng quản trị}{VMnet2: 10.53.0.0/24; .10, .11, .12}
+\datarow{Bridge KVM}{ens35 \(\to\) cloudbr0 \(\to\) NIC của Guest VM}
+\datarow{Đường ra ngoài}{VMnet8 NAT qua ens33; gateway Guest theo thiết kế}
+\datarow{Kiểm soát truy cập}{Security Group và DHCP theo Network Offering}
+\labnote{Kiểm tra bằng ip -br addr, ip route và ping; Internet Guest cần thử riêng.}
+\end{frame}
+\section{03 / TRIỂN KHAI}
+
+% Slide 09
+\begin{frame}[c]{Quy trình triển khai}
+\datarow{1. Chuẩn bị hạ tầng}{Ubuntu, VMware, nested KVM và bridge mạng.}
+\datarow{2. Cài máy quản lý}{MySQL, CloudStack Management và NFS.}
+\datarow{3. Kết nối hai Compute}{KVM/libvirt, CloudStack Agent, Add Host.}
+\datarow{4. Khai báo tài nguyên}{Basic Zone, Storage, System VM và Template.}
+\labnote{Đối chiếu bằng CloudStack UI/API và lệnh Linux.}
+\end{frame}
+
+% Slide 10
+\begin{frame}[c]{Vai trò các System VM}
+\begin{columns}[T,onlytextwidth]
+\column{.313\textwidth}
+\feature{Virtual Router}{r-4-VM: cung cấp dịch vụ DHCP cho defaultGuestNetwork.}
+\column{.313\textwidth}
+\feature{Console Proxy}{v-1-VM: hỗ trợ truy cập console của máy ảo qua giao diện quản trị.}
+\column{.313\textwidth}
+\feature{Secondary Storage}{s-2-VM: hỗ trợ xử lý template, ISO và lưu trữ thứ cấp.}
+\end{columns}
+\labnote{Tên System VM theo dữ liệu đã ghi nhận; vị trí và trạng thái có thể thay đổi.}
+\end{frame}
+\section{04 / KIỂM THỬ}
+
+% Slide 11
+\begin{frame}[c]{Demo 1 — Cấp phát VM}
+\begin{columns}[T,onlytextwidth]
+\column{.43\textwidth}
+\datarow{Chọn cấu hình}{Zone \textperiodcentered{} Ubuntu Template \textperiodcentered{} Compute Offering}
+\datarow{Tạo Instance}{Theo dõi job và Host được chọn.}
+\datarow{Kiểm tra Guest}{VM ID, IP, ROOT Volume và virsh.}
+\column{.54\textwidth}
+\centering\slideimage{\linewidth}{4.4cm}{images/demo/cap-phat-vm.png}
+\end{columns}
+\labnote{Ảnh thực tế: màn hình cấu hình cấp phát Guest VM (Hình 4.1).}
+\end{frame}
+
+% Slide 12
+\begin{frame}[c]{Demo 1 — Kiểm tra sau cấp phát}
+\datarow{CloudStack UI/API}{Đối chiếu VM ID, Host, IP, ROOT Volume và job.}
+\datarow{KVM Host}{sudo virsh -c qemu:///system list --all}
+\datarow{Guest Ubuntu}{ip -br addr; ip route; ping 10.53.0.10}
+\datarow{Dịch vụ HTTP}{curl -I http://IP\_GUEST (nếu đã bật Nginx)}
+\labnote{Running trên UI cần đối chiếu với domain libvirt và kết nối Guest.}
+\end{frame}
+
+% Slide 13
+\begin{frame}[c]{Demo 2 — Di chuyển VM}
+\centering{\large\bfseries\color{blue} KVM1 (Host nguồn)\quad \(\longrightarrow\)\quad KVM2 (Host đích)\par}\vspace{.20cm}
+\centering\slideimage{.93\linewidth}{3.45cm}{images/demo/danh-sach-instance.png}
+\labnote{Cùng VM ID  \textbullet{}  Host thay đổi  \textbullet{}  Kiểm tra domain libvirt  Ảnh danh sách Instances (Hình 4.2); cần đối chiếu thêm trước–sau hoặc Events Migrate.}
+\end{frame}
+
+% Slide 14
+\begin{frame}[c]{Demo 2 — Điều kiện và đánh giá}
+\datarow{Trước migration}{Hai Host Up/Enabled, đủ CPU/RAM, dùng shared NFS.}
+\datarow{Thao tác}{Chọn Instance \(\to\) Migrate \(\to\) chọn Host đích phù hợp.}
+\datarow{Sau migration}{Cùng VM ID; Host đích thay đổi; domain chạy đúng nơi.}
+\datarow{Dữ liệu và dịch vụ}{Kiểm tra volume, IP, truy cập Guest và HTTP nếu có.}
+\labnote{Live Migration khác Cold Migration; không khẳng định không gián đoạn nếu chưa đo.}
+\end{frame}
+
+% Slide 15
+\begin{frame}[c]{Demo 3 — High Availability}
+\begin{columns}[T,onlytextwidth]
+\column{.43\textwidth}
+\datarow{Chuẩn bị}{VM bật HA, shared NFS, Host đích đủ tài nguyên.}
+\datarow{Mô phỏng sự cố}{Tắt Host nguồn hoặc loại bỏ khỏi quản lý theo lần thử.}
+\datarow{Quan sát phục hồi}{Kiểm tra Host, Events, VM ID và VM trên KVM còn lại.}
+\column{.54\textwidth}
+\centering\slideimage{\linewidth}{1.55cm}{images/demo/trang-thai-host.png}
+{\scriptsize Trạng thái Host (Hình 4.4)\par}\vspace{.13cm}
+\centering\slideimage{\linewidth}{2.55cm}{images/demo/cau-hinh-force-ha.png}
+{\scriptsize Cấu hình force.ha (Hình 4.5)\par}\end{columns}
+\end{frame}
+
+% Slide 16
+\begin{frame}[c]{Demo 3 — Theo dõi khi Host gặp lỗi}
+\datarow{Trước sự cố}{Ghi VM ID, HA enabled, Host nguồn, IP và volume.}
+\datarow{Mô phỏng lỗi}{Tắt Host trong VMware hoặc loại bỏ Host theo lần thử.}
+\datarow{Quan sát}{Kiểm tra Host Status, Events, VM và Host đích.}
+\datarow{Xác minh}{Đối chiếu virsh, boot ID và dữ liệu nếu Guest phục hồi.}
+\labnote{Remove Host không đồng nghĩa ngắt nguồn; cần xác minh Host cũ đã ngừng thực thi VM.}
+\end{frame}
+
+% Slide 17
+\begin{frame}[c]{Migration và HA khác nhau thế nào?}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\feature{Migration}{Di chuyển chủ động khi Host còn hoạt động. Mục tiêu: điều phối tài nguyên.}
+\column{.48\textwidth}
+\feature{High Availability}{Khởi động lại VM sau sự cố nếu điều kiện an toàn được đáp ứng. Mục tiêu: phục hồi dịch vụ.}
+\end{columns}
+\labnote{HA restart không đồng nghĩa Live Migration; không khởi động trùng VM trên shared volume.}
+\end{frame}
+\section{05 / ĐÁNH GIÁ}
+
+% Slide 18
+\begin{frame}[c]{Kết quả và minh chứng}
+\begin{columns}[T,onlytextwidth]
+\column{.313\textwidth}
+\feature{Cấp phát VM}{Có ảnh tạo Instance và danh sách VM.}
+\column{.313\textwidth}
+\feature{Migration}{Có ảnh Instances; cần đối chiếu cùng VM ID trước–sau.}
+\column{.313\textwidth}
+\feature{High Availability}{Có ảnh Host và force.ha; cần Events và VM ở Host đích.}
+\end{columns}
+\labnote{Không xem ảnh cấu hình force.ha là bằng chứng automatic failover thành công.}
+\end{frame}
+
+% Slide 19
+\begin{frame}[c]{Giới hạn của môi trường thử nghiệm}
+\datarow{Một máy vật lý}{Ba nút Ubuntu chạy trên cùng laptop nên chưa có dự phòng phần cứng.}
+\datarow{Điểm lỗi tập trung}{Management, MySQL và NFS cùng nằm trên cloud-mgmt.}
+\datarow{HA và fencing}{Thiếu OOBM/IPMI thực; cần xác minh an toàn trước khi khởi động VM trên Host khác.}
+\labnote{Hướng phát triển: tách vai trò, mở rộng tài nguyên và kiểm thử HA lặp lại.}
+\end{frame}
+
+% Slide 20
+\begin{frame}[c]{Kết luận và hướng phát triển}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\feature{Kết quả}{Xây dựng hạ tầng CloudStack quản lý hai KVM Host, mạng Guest và NFS. Khảo sát 3 kịch bản IaaS.}
+\column{.48\textwidth}
+\feature{Hướng phát triển}{Tách Management / Storage. Hoàn thiện fencing, HA và đo gián đoạn dịch vụ.}
+\end{columns}
+
+\vspace{.43cm}\centering{\color{teal}\bfseries Cảm ơn thầy và các bạn!\par}
+\end{frame}
+\end{document}

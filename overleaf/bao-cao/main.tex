@@ -1,0 +1,123 @@
+% !TeX program = xelatex
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage{fontspec}
+\setmainfont{texgyreschola-regular.otf}[Path=fonts/,BoldFont=texgyreschola-bold.otf,ItalicFont=texgyreschola-italic.otf,BoldItalicFont=texgyreschola-bolditalic.otf]
+\setsansfont{texgyreheros-regular.otf}[Path=fonts/,BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf,BoldItalicFont=texgyreheros-bolditalic.otf]
+\usepackage{graphicx,xcolor,longtable,booktabs,array,calc}
+\usepackage[unicode,hidelinks]{hyperref}
+\setlength{\textwidth}{160mm}
+\setlength{\textheight}{234mm}
+\setlength{\oddsidemargin}{-0.4mm}
+\setlength{\topmargin}{-5mm}
+\setlength{\parskip}{.35em}
+\setlength{\emergencystretch}{3em}
+\raggedbottom
+\urlstyle{same}
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình}
+\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\newcommand{\frontchapter}[1]{\chapter*{#1}\phantomsection\addcontentsline{toc}{chapter}{#1}}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{.89}
+\renewcommand{\bottomfraction}{.82}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.82}
+\setlength{\textfloatsep}{12pt plus 2pt minus 4pt}
+\setlength{\floatsep}{10pt plus 2pt minus 3pt}
+\setlength{\intextsep}{10pt plus 2pt minus 3pt}
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  \vspace*{16pt}%
+  {\parindent=0pt\raggedright\normalfont
+  \ifnum\c@secnumdepth>-1
+    \large\bfseries\@chapapp\space\thechapter\par\nobreak\vspace{7pt}%
+  \fi
+  \LARGE\bfseries#1\par\nobreak\vspace{15pt}}}
+\renewcommand{\@makeschapterhead}[1]{%
+  \vspace*{13pt}%
+  {\parindent=0pt\raggedright\normalfont
+  \LARGE\bfseries#1\par\nobreak\vspace{12pt}}}
+\newcommand{\reportsubhead}[1]{%
+  \section*{#1}\phantomsection\addcontentsline{toc}{section}{#1}}
+\newcommand{\reportinplace}[2]{%
+  \par\medskip\noindent
+  \begin{minipage}{\linewidth}
+  \centering\def\@captype{figure}%
+  \includegraphics[width=\linewidth,height=.36\textheight,keepaspectratio]{images/#1.png}
+  \caption{#2}
+  \end{minipage}\par\medskip}
+\makeatother
+\newcommand{\reportfigure}[3][.45\textheight]{%
+ \begin{figure}[htbp]\centering
+ \includegraphics[width=\linewidth,height=#1,keepaspectratio]{images/#2.png}
+ \caption{#3}
+ \end{figure}}
+\input{thong-tin.tex}
+\begin{document}
+\begin{titlepage}
+% The border is measured from the edge of the A4 sheet.
+\AddToHookNext{shipout/background}{%
+  \begingroup
+  \setlength{\unitlength}{1mm}%
+  \color[HTML]{1F5D95}%
+  \linethickness{1.45mm}%
+  \put(9.8,-287.2){\framebox(190.4,277.4){}}%
+  \linethickness{.66mm}%
+  \put(11.2,-285.8){\framebox(187.6,274.6){}}%
+  \endgroup
+}
+\setlength{\parskip}{0pt}
+\centering
+\vspace*{-12.5mm}
+{\fontsize{12.5}{15}\selectfont\bfseries
+TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN, ĐHQG-HCM\par
+\vspace{3.4mm}
+KHOA MẠNG MÁY TÍNH VÀ TRUYỀN THÔNG\par}
+\vspace{3.7mm}
+\includegraphics[width=54mm]{images/branding/uit-logo.png}\par
+\vspace{4mm}
+{\Large\bfseries BÁO CÁO ĐỒ ÁN MÔN HỌC\par}
+\vspace{4.5mm}
+{\large\bfseries
+ĐỀ TÀI: THIẾT KẾ VÀ TRIỂN KHAI HẠ TẦNG PRIVATE\\
+CLOUD ĐA NÚT SỬ DỤNG APACHE CLOUDSTACK\par}
+\vspace{3.5mm}
+{\itshape Design and Deployment of a Multi-node Private Cloud Infrastructure using Apache CloudStack\par}
+\vspace{4mm}
+\begin{minipage}{\textwidth}
+\raggedright
+Mã lớp: NT533.R11\par
+\textbf{Môn học:} NT533 -- Hệ tính toán phân bố\par
+\vspace{4mm}
+\textbf{Giảng viên hướng dẫn:} Bùi Thanh Bình\par
+\vspace{4mm}
+\textbf{Thực hiện bởi nhóm 2}\par
+\vspace{3.5mm}
+\renewcommand{\arraystretch}{1.18}
+\hspace*{6mm}%
+\begin{tabular}{@{}r@{\hspace{3mm}}l@{\hspace{7mm}}p{59mm}l@{}}
+\textbf{1.} & 23520087 & Phan Nguyễn Việt Bắc & Trưởng nhóm\\
+\textbf{2.} & 23520071 & Phan Đức Anh & Thành viên\\
+\textbf{3.} & 23521368 & Cao Tài & Thành viên\\
+\textbf{4.} & 23520334 & Nguyễn Minh Dũng & Thành viên
+\end{tabular}
+\end{minipage}\par
+\vspace{20mm}
+Thành phố Hồ Chí Minh
+\end{titlepage}
+\pagenumbering{arabic}
+\tableofcontents
+\frontchapter{Danh mục hình và bảng}
+\makeatletter
+{\small\@starttoc{lof}}
+\section*{Danh mục bảng}
+{\small\@starttoc{lot}}
+\makeatother
+\clearpage
+\input{noi-dung.tex}
+\end{document}

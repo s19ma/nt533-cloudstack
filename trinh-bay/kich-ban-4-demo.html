@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kịch bản thuyết trình 4 demo · NT533 Nhóm 2</title>
+<style>
+:root { color-scheme: light; --ink:#142b40; --blue:#175c89; --muted:#42596c; --line:#d7e4eb; --paper:#fff; }
+* { box-sizing:border-box; }
+body { margin:0; background:#f3f7fa; color:var(--ink); font: 1.1rem/1.65 system-ui,"Segoe UI",sans-serif; }
+header,main { max-width:940px; margin:auto; padding-inline:clamp(16px,4vw,44px); }
+header { padding-block:34px 18px; }
+h1,h2,h3 { line-height:1.25; }
+h1 { margin:.25rem 0 .5rem; font-size:clamp(1.8rem,5vw,2.7rem); }
+h2 { font-size:clamp(1.4rem,4vw,1.85rem); margin:0; }
+h3 { margin:.3rem 0; font-size:1.12rem; }
+p { margin:.55rem 0; }
+.course,.meta,.cue { color:var(--muted); }
+.course { font-size:.9rem; font-weight:700; }
+nav { background:#f3f7fa; border-block:1px solid var(--line); position:sticky; top:0; z-index:1; }
+nav div { display:flex; gap:.45rem; flex-wrap:wrap; max-width:940px; margin:auto; padding:.55rem clamp(16px,4vw,44px); }
+nav a { color:var(--blue); background:var(--paper); border:1px solid var(--line); border-radius:.45rem; padding:.28rem .65rem; font-weight:650; text-decoration:none; font-size:.9rem; }
+nav a:hover,nav a:focus-visible { text-decoration:underline; }
+section { scroll-margin-top:6rem; background:var(--paper); border:1px solid var(--line); border-radius:.75rem; padding:clamp(15px,4vw,32px); margin:1.2rem 0; }
+.beat { border-top:1px solid var(--line); padding-top:.8rem; margin-top:.95rem; }
+.time { color:var(--blue); font:700 .85rem/1.5 ui-monospace,monospace; white-space:nowrap; }
+.cue { font-size:.9rem; }
+.bridge { border-left:3px solid var(--blue); padding-left:.8rem; margin-top:1rem; }
+code { font-size:.88em; overflow-wrap:anywhere; }
+footer { padding:0 0 1.5rem; font-size:.9rem; color:var(--muted); }
+@media print {
+ @page { size:A4; margin:15mm; }
+ body { background:#fff; font-size:10.5pt; }
+ header,main { padding:0; }
+ nav { display:none; }
+ section { border:0; padding:0; margin:1em 0; }
+ .beat { break-inside:avoid; }
+ h2,h3 { break-after:avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="course">NT533.R11 / Nhóm 2 / Apache CloudStack</div>
+  <h1>Kịch bản thuyết trình 4 demo</h1>
+  <p class="meta">Tổng thời lượng video khoảng 7 phút 34 giây. Dòng “Trên màn hình” là gợi ý để canh lời thoại theo video.</p>
+</header>
+<nav aria-label="Chọn demo">
+  <div><a href="#demo1">Demo 1</a><a href="#demo2">Demo 2</a><a href="#demo3">Demo 3</a><a href="#demo4">Demo 4</a></div>
+</nav>
+<main>
+<section id="demo1" aria-labelledby="title1">
+  <h2 id="title1">Demo 1 — Cấp phát máy ảo Ubuntu</h2>
+  <p class="meta"><code>DEMO_A.mp4</code> · 1 phút 05 giây</p>
+  <article class="beat">
+    <div class="time">00:00–00:26</div>
+    <h3>Chọn cấu hình máy ảo</h3>
+    <p class="cue">Trên màn hình: biểu mẫu tạo Instance trong CloudStack.</p>
+    <p>Đầu tiên, nhóm sẽ tạo một máy ảo Ubuntu từ giao diện CloudStack. Trong phần cấu hình, nhóm chọn zone <code>NT533-Basic</code>, template Ubuntu 24.04 dành cho KVM và gói Small Instance. Máy ảo được nối vào mạng Guest dùng chung. Sau khi đặt tên và bấm khởi tạo, CloudStack tiếp nhận yêu cầu và chọn host thực thi dựa trên tài nguyên sẵn có.</p>
+  </article>
+  <article class="beat">
+    <div class="time">00:26–01:05</div>
+    <h3>Đối chiếu CloudStack và libvirt</h3>
+    <p class="cue">Trên màn hình: danh sách Instance, sau đó là terminal của KVM.</p>
+    <p>Trong danh sách Instance, hai máy ảo đều ở trạng thái Running. <code>nt533-demo-a1</code> chạy trên <code>kvm-02</code>, còn <code>nt533-demo-a2</code> chạy trên <code>kvm-01</code>. Để kiểm tra ở tầng ảo hóa, nhóm dùng <code>virsh list --all</code> và đối chiếu tên domain với giao diện CloudStack. Chẳng hạn, <code>nt533-demo-a1</code> tương ứng với domain <code>i-2-3-VM</code> và có địa chỉ <code>10.53.0.76</code>. Kết quả cho thấy nhóm đã cấp phát được VM trên hai host KVM.</p>
+  </article>
+  <p class="bridge">Tiếp theo, nhóm dùng chính máy ảo <code>nt533-demo-a1</code> để thử chuyển sang host còn lại.</p>
+</section>
+
+<section id="demo2" aria-labelledby="title2">
+  <h2 id="title2">Demo 2 — Đổi host bằng Stop/Start</h2>
+  <p class="meta"><code>demo2.mp4</code> · 43 giây</p>
+  <article class="beat">
+    <div class="time">00:00–00:17</div>
+    <h3>Dừng Instance trên host nguồn</h3>
+    <p class="cue">Trên màn hình: Instance đang Running, sau đó chuyển sang Stopped.</p>
+    <p>Ban đầu, <code>nt533-demo-a1</code> đang chạy trên <code>kvm-02</code>. Nhóm chọn Stop Instance và chờ đến khi máy ảo chuyển sang Stopped. Đây là thao tác dừng máy trước khi đổi host thực thi, nên dịch vụ trong máy ảo sẽ bị gián đoạn trong lúc chuyển.</p>
+  </article>
+  <article class="beat">
+    <div class="time">00:17–00:43</div>
+    <h3>Khởi động trên host đích</h3>
+    <p class="cue">Trên màn hình: hộp thoại Start Instance, danh sách Instance và terminal KVM.</p>
+    <p>Sau đó, nhóm chọn Start Instance trên <code>kvm-01</code>. Hai host dùng chung Primary Storage qua NFS, nên máy ảo có thể dùng lại ổ đĩa hiện có ở host đích. Khi khởi động xong, VM vẫn giữ domain <code>i-2-3-VM</code> và IP <code>10.53.0.76</code>. Nhóm kiểm tra lại bằng libvirt trên <code>kvm-01</code>. Kết quả xác nhận đổi host bằng Stop/Start.</p>
+  </article>
+  <p class="bridge">Demo tiếp theo là một kịch bản riêng. Nhóm sẽ quan sát trạng thái tài nguyên sau khi loại bỏ một host khỏi CloudStack.</p>
+</section>
+
+<section id="demo3" aria-labelledby="title3">
+  <h2 id="title3">Demo 3 — Khảo sát khi loại bỏ host</h2>
+  <p class="meta"><code>demo3.mp4</code> · 1 phút 39 giây</p>
+  <article class="beat">
+    <div class="time">00:00–00:23</div>
+    <h3>Kiểm tra trạng thái ban đầu</h3>
+    <p class="cue">Trên màn hình: danh sách Instance, tùy chọn <code>force.ha</code> và thông tin host.</p>
+    <p>Ở đầu lần thử này, cả ba Instance đang hiển thị trên <code>kvm-02</code>. Trong số đó, <code>ha-instances</code> dùng gói có bật HA. Nhóm cũng mở phần cấu hình <code>force.ha</code> để kiểm tra chính sách toàn cục. Đây là hai thông tin giúp nhóm phân biệt cấu hình HA của máy ảo với trạng thái của host.</p>
+  </article>
+  <article class="beat">
+    <div class="time">00:23–01:28</div>
+    <h3>Quan sát và thao tác với host</h3>
+    <p class="cue">Trên màn hình: danh sách host và các thao tác quản trị trước Remove Host.</p>
+    <p>Nhóm theo dõi hai cột trên giao diện. Một cột cho biết CloudStack còn kết nối được với host hay không. Cột Resource State cho biết host có đang được cho phép tham gia cấp phát tài nguyên hay không. Trong quá trình kiểm tra, CloudStack hiển thị <code>kvm-02</code> ở trạng thái Disconnected và Disabled.</p>
+    <p>Tiếp theo, nhóm thao tác trong phần quản trị host và tiến hành loại bỏ <code>kvm-02</code>. Sau khi thao tác hoàn tất, nhóm sẽ quay lại danh sách Instance để kiểm tra ba điểm: tên domain, địa chỉ IP và host mà CloudStack hiển thị cho từng máy ảo. Đây là những thông tin có thể đối chiếu trực tiếp trước và sau phép thử.</p>
+  </article>
+  <article class="beat">
+    <div class="time">01:28–01:39</div>
+    <h3>Đọc kết quả sau Remove Host</h3>
+    <p class="cue">Trên màn hình: thông báo Remove Host và danh sách Instance cuối lần thử.</p>
+    <p>Sau khi loại bỏ <code>kvm-02</code>, CloudStack hiển thị cả ba Instance Running trên <code>kvm-01</code>. Kết quả này cho thấy thay đổi sau thao tác quản trị. Để xác nhận HA tự động khi mất nguồn, nhóm cần một phép thử mất nguồn riêng và log phục hồi.</p>
+  </article>
+  <p class="bridge">Sau ba demo về hạ tầng IaaS, nhóm chuyển sang Demo 4 để trình bày các dịch vụ đã triển khai trên Kubernetes của CloudStack.</p>
+</section>
+
+<section id="demo4" aria-labelledby="title4">
+  <h2 id="title4">Demo 4 — Kubernetes và xử lý sự kiện</h2>
+  <p class="meta"><code>demo4.mp4</code> · 4 phút 07 giây · Canva trang 18–19</p>
+  <article class="beat">
+    <div class="time">00:00–00:36</div>
+    <h3>Cụm Kubernetes trên CloudStack</h3>
+    <p class="cue">Trên màn hình: giao diện CloudStack và danh sách node trong terminal.</p>
+    <p>Trong Demo 4, nhóm dùng hạ tầng CloudStack để triển khai cụm Kubernetes <code>nt533-k8s</code>. CloudStack cấp các máy ảo cho cụm. Kubernetes quản lý các ứng dụng chạy bên trong những máy ảo đó.</p>
+    <p>Cụm có một control plane để điều phối và một worker để chạy ứng dụng. Hai node báo Ready khi nhóm kiểm tra bằng <code>kubectl</code>. Tiếp theo, nhóm chạy Nginx để kiểm tra mạng và cách Kubernetes quản lý ứng dụng.</p>
+  </article>
+  <article class="beat">
+    <div class="time">00:36–01:06</div>
+    <h3>Kiểm tra Nginx và mạng nội cụm</h3>
+    <p class="cue">Trên màn hình: Deployment, Service, EndpointSlice và HTTP 200.</p>
+    <p>Ở đây, Deployment Nginx có hai Pod sẵn sàng. Service <code>hello-nginx</code> cung cấp một địa chỉ truy cập ổn định, dù địa chỉ của từng Pod có thể thay đổi. Nhóm gọi Service bằng tên từ bên trong cụm và nhận HTTP 200. Kết quả cho thấy cụm phân giải được tên Service và chuyển yêu cầu đến Nginx.</p>
+    <p>Nhóm cũng dùng port-forward để truy cập Nginx từ máy <code>cloud-mgmt</code> qua cổng cục bộ. Đây là đường truy cập nhóm dùng để kiểm tra bằng trình duyệt.</p>
+  </article>
+  <article class="beat">
+    <div class="time">01:06–02:08</div>
+    <h3>Xóa một Pod và kiểm tra Pod thay thế</h3>
+    <p class="cue">Trên màn hình: nhóm xóa Pod, kiểm tra rollout và gọi lại Service.</p>
+    <p>Bây giờ, nhóm xóa thử một Pod Nginx. Deployment được đặt ở mức hai bản sao. Khi một Pod bị xóa, ReplicaSet phát hiện số Pod hiện tại thấp hơn số mong muốn và tạo một Pod khác.</p>
+    <p>Trên terminal, Pod mới có tên và địa chỉ IP mới. Khi Pod đã sẵn sàng, EndpointSlice của Service cập nhật sang địa chỉ mới. Nhóm chờ Deployment trở về 2/2 rồi gọi lại <code>hello-nginx</code>. Phản hồi HTTP 200 cho thấy Service truy cập được sau khi Pod được thay thế.</p>
+    <p>Điểm cần chú ý là phép thử ở đây nằm ở cấp Pod. Nó cho thấy Kubernetes duy trì số bản sao mong muốn trong cụm. Nhóm thực hiện một lượt kiểm tra HTTP sau khi Pod mới sẵn sàng.</p>
+  </article>
+  <article class="beat">
+    <div class="time">02:08–02:39</div>
+    <h3>Gọi hàm OpenFaaS trực tiếp</h3>
+    <p class="cue">Trên màn hình: các Deployment và hai phản hồi từ <code>process-event</code>.</p>
+    <p>Tiếp theo, OpenFaaS chạy hàm <code>process-event</code> do nhóm triển khai. Nhóm dùng <code>curl</code> để gọi hàm bằng HTTP POST. JSON đầy đủ có <code>event_id</code> và loại sự kiện <code>vm.created</code>, nên hàm trả HTTP 200. Khi nhóm gửi lại yêu cầu thiếu <code>event_id</code>, hàm trả HTTP 400. Hai lượt gọi này kiểm tra việc tiếp nhận và xác thực dữ liệu của hàm.</p>
+  </article>
+  <article class="beat">
+    <div class="time">02:39–03:29</div>
+    <h3>Gửi sự kiện thử nghiệm vào Kafka</h3>
+    <p class="cue">Trên màn hình: producer gửi JSON và terminal hiển thị offset của consumer group.</p>
+    <p>Ở phép thử Kafka, nhóm gửi một bản tin JSON giả lập <code>vm.created</code> vào topic <code>nt533.events</code>. Giá trị <code>vm.created</code> mô tả loại sự kiện trong bản tin. Nhóm tự tạo JSON để thử, nên bước này không tạo máy ảo thật và không lấy sự kiện trực tiếp từ CloudStack.</p>
+    <p>Vai trò của Kafka là lưu bản tin để consumer có thể đọc. Theo thiết kế, consumer đọc bản tin rồi chuyển sang bước xử lý của OpenFaaS. Kết quả truy vấn consumer group cho thấy lag bằng 0 tại thời điểm kiểm tra. Để xác nhận chính bản tin vừa gửi đã tới hàm, cần đối chiếu cùng <code>event_id</code> trong log consumer và log OpenFaaS.</p>
+  </article>
+  <article class="beat">
+    <div class="time">03:29–04:07</div>
+    <h3>Quan sát trên Prometheus và Grafana</h3>
+    <p class="cue">Trên màn hình: dashboard Grafana và kiểm tra thời gian Prometheus.</p>
+    <p>Cuối demo, Prometheus thu số liệu HTTP và Grafana hiển thị các lượt trả về theo mã 200 và 400. Nhóm phát hiện giờ của Prometheus lệch so với máy quản lý, nên cần đồng bộ đồng hồ trước khi dùng những biểu đồ này để đo hiệu năng.</p>
+    <p>Tóm lại, nhóm đã triển khai Kubernetes, Kafka, OpenFaaS và hệ thống giám sát trên hạ tầng CloudStack. Demo kiểm tra từng phần bằng những phép thử cụ thể, từ truy cập Nginx đến gọi hàm và gửi bản tin mô phỏng.</p>
+  </article>
+  <p class="bridge">Sau đây, nhóm tổng hợp kết quả của cả bốn demo và những phần cần kiểm thử thêm.</p>
+</section>
+<footer>NT533.R11 · Kịch bản dùng khi trình chiếu video của nhóm</footer>
+</main>
+</body>
+</html>

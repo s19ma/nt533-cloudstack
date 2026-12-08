@@ -1,0 +1,8 @@
+% Dán URL thật vào giữa hai dấu ngoặc nhọn ở dòng dưới.
+\newcommand{\DriveFolderURL}{https://drive.google.com/drive/folders/1hiDxken9V19DlVMM0nUkPyThNztgp4k6?usp=drive_link}
+\newcommand{\DriveFolderLink}{%
+  \ifx\DriveFolderURL\empty
+    \textit{[Bổ sung liên kết thư mục Google Drive trước khi nộp]}%
+  \else
+    \href{\DriveFolderURL}{\textcolor[HTML]{1456A0}{\textbf{\underline{Mở thư mục Google Drive chứa video demo}}}}%
+  \fi}

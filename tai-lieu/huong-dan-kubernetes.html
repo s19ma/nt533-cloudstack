@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>NT533 | Triển khai Kubernetes trên CloudStack</title>
+  <style>
+    :root{--nav:#112039;--ink:#17253a;--muted:#4c607b;--line:#d9e3ef;--blue:#244f9e;--paper:#fff;--bg:#f3f6fb}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.64 system-ui,"Segoe UI",sans-serif}
+    a{color:var(--blue)} a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #e89c2e;outline-offset:3px}
+    .layout{display:grid;grid-template-columns:254px minmax(0,1fr);min-height:100vh}
+    aside.sidebar{background:var(--nav);color:#e2eaf7;padding:27px 18px;position:sticky;top:0;height:100vh;overflow:auto}
+    .brand{font-size:1.42rem;font-weight:780;color:white;display:block}.sub{font-size:.82rem;color:#bdcfe9;display:block;margin:1px 0 23px}
+    nav{display:grid;gap:4px} nav a{color:#e2eaf7;text-decoration:none;padding:7px 9px;border-radius:6px;font-size:.92rem} nav a:hover,nav a:focus-visible{background:#243d63}
+    main{width:min(100%,1140px);padding:32px clamp(18px,4vw,54px) 56px;margin:auto;align-self:start}
+    .hero{background:linear-gradient(115deg,#112039,#234c8d);color:#fff;border-radius:18px;padding:clamp(24px,4vw,52px)}
+    .hero p{max-width:66ch;color:#e2eaff;margin:.8rem 0 0}.eyebrow{color:#c8dcff;font-size:.85rem;letter-spacing:.04em;font-weight:650}
+    h1,h2,h3{line-height:1.22}h1{font-size:clamp(2rem,4.6vw,3.48rem);margin:.25em 0 .2em;letter-spacing:-.035em}h2{font-size:clamp(1.46rem,3vw,2rem);margin:0 0 .65em}h3{font-size:1.19rem;margin:1.5em 0 .5em}
+    .toolbar{margin:12px 0 18px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}.toolbar a,.toolbar button{background:var(--paper);color:var(--blue);border:1px solid var(--line);padding:.42em .8em;border-radius:7px;text-decoration:none;font:inherit;cursor:pointer}
+    section{margin:0 0 18px;padding:clamp(17px,3.1vw,34px);border:1px solid var(--line);border-radius:13px;background:var(--paper);scroll-margin-top:1rem} p{margin:.72em 0} li+li{margin-top:.3em}ol,ul{padding-left:1.55em}
+    .note{border-left:4px solid #4877c4;background:#eef4fd;border-radius:5px;padding:.85rem 1rem;margin:1rem 0}.note.warn{border-color:#ae7113;background:#fff5e1}
+    .table{overflow:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.94rem}caption{text-align:left;font-weight:700;padding-bottom:.45rem}th,td{border:1px solid var(--line);padding:.55rem .7rem;vertical-align:top;text-align:left}th{background:#eaf1fb}td{min-width:110px}tbody tr:nth-child(even){background:#f8fafd}
+    .checks{display:grid;gap:.4em;margin-block:1em}.checks label{display:block}.checks input{margin:0 .45em 0 0;accent-color:#2457a6}
+    code{font: .9em ui-monospace,Consolas,monospace;background:#edf2fa;padding:.12em .24em;border-radius:4px;overflow-wrap:anywhere}pre{margin:0;padding:1rem;overflow:auto}pre code{display:block;background:none;padding:0;color:#edf3ff;line-height:1.62;overflow-wrap:normal}
+    figure.command{margin:1rem 0;background:var(--nav);color:#e4edfe;border-radius:9px;overflow:hidden}figcaption{display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:#213654;padding:.47rem .85rem;font-size:.87rem}figcaption button{color:#fff;background:#2f507a;border:1px solid #7491b8;border-radius:5px;padding:.2rem .52rem;font:inherit;white-space:nowrap;cursor:pointer}
+    .sources{font-size:.89rem;color:var(--muted)}#notice{font-size:.9rem;color:var(--muted)}
+    @media(max-width:830px){.layout{display:block}aside.sidebar{position:static;height:auto}nav{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}main{padding-top:19px}}
+    @media print{body{background:#fff;color:#151515;font-size:11pt}.layout{display:block}.sidebar,.toolbar,figcaption button{display:none!important}main{padding:0;width:auto}.hero,section{color:inherit;background:white;padding:12px;border:1px solid #aaa}.hero p,.eyebrow{color:inherit}figure.command,figcaption{color:#111;background:#f3f3f3}pre code{color:#111;white-space:pre-wrap;overflow-wrap:anywhere}h2,h3{break-after:avoid}figure,tr{break-inside:avoid}a{color:inherit}}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="#top">NT533</a><span class="sub">Private Cloud · Kubernetes · Demo D</span>
+    <nav aria-label="Mục lục">
+      <a href="#architecture">Kiến trúc và lựa chọn</a>
+      <a href="#preflight">Kiểm tra hạ tầng</a>
+      <a href="#cks">Tạo cụm CKS</a>
+      <a href="#demo-cks">Kịch bản demo CKS</a>
+      <a href="#tests">Lệnh kiểm thử</a>
+      <a href="#iso-retry">ISO kẹt Allocated</a>
+      <a href="#troubleshoot">Xử lý lỗi</a>
+      <a href="#handoff">Minh chứng và bàn giao</a>
+      <a href="#k3s">Phụ lục K3s / OpenFaaS</a>
+      <a href="#sources">Nguồn đối chiếu</a>
+    </nav>
+  </aside>
+  <main>
+    <header class="hero" id="top">
+      <div class="eyebrow">Sổ tay thực hành NT533 · Cập nhật 07/12/2026</div>
+      <h1>Triển khai Kubernetes<br>trên CloudStack</h1>
+      <p>CloudStack Kubernetes Service (CKS) tự cấp phát một control node và một worker trong <code>NT533-Basic</code>. Dùng kubeconfig trên <code>cloud-mgmt</code> để triển khai Nginx, gọi HTTP và trình diễn Kubernetes tạo lại Pod.</p>
+    </header>
+    <div class="toolbar">
+      <button type="button" id="print">In / lưu PDF</button><a href="#handoff">Phiếu minh chứng</a><button type="button" id="reset">Bỏ dấu checklist</button><span id="notice" role="status"></span>
+    </div>
+
+    <section id="architecture">
+      <h2>Kiến trúc và lựa chọn</h2>
+      <div class="table"><table>
+        <thead><tr><th scope="col">Thành phần</th><th scope="col">Theo hồ sơ NT533</th><th scope="col">Vai trò trong demo</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">Management</th><td><code>cloud-mgmt</code> · <code>10.53.0.10</code> · CloudStack 4.22.1.1, MySQL 8.4, NFS</td><td>Web UI và API, primary <code>/export/primary</code> và secondary <code>/export/secondary</code></td></tr>
+        <tr><th scope="row">Compute</th><td><code>kvm-01</code> · <code>10.53.0.11</code> và <code>kvm-02</code> · <code>10.53.0.12</code></td><td>Ubuntu 24.04, nested KVM, CloudStack Agent. Zone <code>NT533-Basic</code> → <code>Pod-01</code> → <code>KVM-Cluster-01</code>.</td></tr>
+        <tr><th scope="row">Mạng</th><td>VMnet2 host-only <code>10.53.0.0/24</code>, bridge <code>cloudbr0</code> trên KVM. VMnet8 NAT qua <code>ens33</code> của máy hạ tầng.</td><td>CloudStack cấp IP guest. Hồ sơ dự kiến <code>10.53.0.10</code> làm gateway guest nếu VM1 đã cấu hình IP forwarding và NAT. Kiểm tra route và DNS từ guest.</td></tr>
+        <tr><th scope="row">K3s</th><td>Ubuntu Server 24.04 amd64 · <code>v1.34.13+k3s1</code></td><td>CloudStack cấp VM, K3s quản lý Kubernetes. Dùng một server, thêm một agent nếu đủ tài nguyên.</td></tr>
+        <tr><th scope="row">CKS</th><td>CloudStack <code>4.22.1.1</code> · ISO Kubernetes <code>1.34.7</code>, Calico, <code>x86_64</code></td><td>CloudStack cấp và quản lý vòng đời VM của cụm. Dùng một control node, một worker, template mặc định.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Demo chính dùng CKS. Phụ lục K3s phục vụ cụm OpenFaaS đã triển khai riêng. Cụm CKS có một control plane và toàn bộ lab nằm trên một laptop, nên phép thử phục hồi ở đây kiểm chứng vòng đời Pod.</p>
+      <p class="sources"><a href="https://github.com/k3s-io/k3s/releases/tag/v1.34.13%2Bk3s1">K3s v1.34.13+k3s1</a> · <a href="https://docs.cloudstack.apache.org/en/4.22.1.1/plugins/cloudstack-kubernetes-service.html">Tài liệu CKS 4.22.1.1</a> · <a href="https://download.cloudstack.org/cks/">Kho ISO cộng đồng CloudStack</a></p>
+    </section>
+
+    <section id="preflight">
+      <h2>0. Kiểm tra hạ tầng trước khi cấp VM</h2>
+      <p>Log gần nhất cho thấy Management và MySQL đang chạy, còn NFS báo <code>active (exited)</code> sau khi khởi tạo. Kiểm tra lại HTTP, hai host cùng storage trong phiên hiện tại.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · cloud-mgmt</figcaption><pre><code>hostname
+dpkg-query -W cloudstack-management cloudstack-common
+systemctl is-active cloudstack-management mysql nfs-kernel-server
+curl -IsS --max-time 10 http://127.0.0.1:8080/client/ | head -n 1
+curl -IsS --max-time 10 http://10.53.0.10:8080/client/ | head -n 1
+ip -br addr
+ip route
+sudo exportfs -v
+df -h /export/primary /export/secondary
+free -h</code></pre></figure>
+      <figure class="command" data-shell="powershell"><figcaption>Windows · PowerShell</figcaption><pre><code>Test-NetConnection 10.53.0.10 -Port 8080
+curl.exe -I --max-time 10 http://10.53.0.10:8080/client/</code></pre></figure>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · chạy trên từng KVM host</figcaption><pre><code>hostname
+dpkg-query -W cloudstack-agent
+systemctl is-active cloudstack-agent
+test -c /dev/kvm &amp;&amp; echo 'KVM available'
+ip -br addr show cloudbr0
+free -h
+df -h /</code></pre></figure>
+      <div class="checks">
+        <label><input id="check-ui" type="checkbox"> Đăng nhập được UI ở <code>10.53.0.10:8080/client/</code>. HTTP trả 200 hoặc chuyển hướng hợp lệ.</label>
+        <label><input id="check-hosts" type="checkbox"> Trong Infrastructure, zone đã bật, các host dùng cho demo <strong>Up / Enabled</strong>, storage sẵn sàng và còn dung lượng.</label>
+        <label><input id="check-template" type="checkbox"> Secondary Storage VM và Console Proxy VM đang chạy. Template KVM tương ứng với phương án chọn đã sẵn sàng.</label>
+        <label><input id="check-capacity" type="checkbox"> Capacity đủ cho VM mới và còn RAM cho host. Đã kết thúc phép thử tắt host của Demo C.</label>
+      </div>
+      <p>Đọc cả Capacity trong CloudStack lẫn RAM của từng VM KVM trong VMware. Ước lượng cho demo gồm 2 vCPU / 3 GiB / 20 GiB cho K3s server, 1 vCPU / 2 GiB / 20 GiB cho agent và 2 vCPU / 2 GiB / 20 GiB mỗi node CKS. Đây là thông số gợi ý cho workload nhỏ. Hai node CKS cần tổng 4 GiB được cấp phát và thêm RAM trống cho KVM, System VMs và workload.</p>
+    </section>
+
+    <section id="cks">
+      <h2>1. Tạo cụm bằng CloudStack Kubernetes Service</h2>
+      <p>CloudStack tự tạo và khởi tạo các node Kubernetes cho cụm <code>CloudManaged</code>. Sau khi cụm Running, dùng kubeconfig từ tab Access để chạy <code>kubectl</code>. SSH vào node chỉ cần khi chẩn đoán.</p>
+      <p>Để dùng lại Basic Zone, danh sách Network của form phải hiện mạng guest <strong>Shared</strong> của <code>NT533-Basic</code>, có DHCP, IP trống và đường từ Management tới guest. Đối chiếu phiên bản gói ở bước 0.</p>
+      <p class="note">Nếu đã thấy <strong>Compute → Kubernetes</strong>, dịch vụ CKS đã bật. Vẫn cần kiểm tra <a href="#cks-endpoint"><code>endpoint.url</code></a> trước khi tạo cụm. Sau đó chuyển đến phần <a href="#cks-iso">theo dõi ISO</a>.</p>
+      <h3 id="cks-endpoint">Kiểm tra API endpoint và bật dịch vụ bằng Root Admin</h3>
+      <ol>
+        <li>Trong <strong>Configuration → Global Settings</strong>, tìm <code>endpoint.url</code> và lưu <code>http://10.53.0.10:8080/client/api</code>. CKS dùng URL API mà node có thể truy cập. Giá trị mặc định <code>http://localhost:8080/client/api</code> khiến thao tác tạo cụm lỗi <code>530</code>, kể cả khi ISO đã Ready và form đã có mạng.</li>
+        <li>Kiểm tra <code>cloud.kubernetes.cluster.network.offering</code>. Tài liệu dùng <code>DefaultNetworkOfferingforKubernetesService</code> để tạo mạng khi form để trống Network. Với lab này sẽ chọn đích danh mạng Shared hiện hữu.</li>
+        <li>Nếu menu Kubernetes chưa có vì dịch vụ đang tắt, đặt <code>cloud.kubernetes.service.enabled</code> thành <code>true</code> rồi khởi động lại Management để bật CKS. Sau khi UI phản hồi, đăng nhập lại. Nếu CKS đã bật và bạn chỉ sửa <code>endpoint.url</code>, lưu rồi thử tạo cụm lại trước.</li>
+      </ol>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · cloud-mgmt, chỉ khi vừa bật dịch vụ CKS</figcaption><pre><code>sudo systemctl restart cloudstack-management
+systemctl status cloudstack-management --no-pager
+curl -IsS --max-time 10 http://10.53.0.10:8080/client/ | head -n 1</code></pre></figure>
+      <h3 id="cks-iso">Đăng ký và theo dõi ISO cho zone</h3>
+      <p>Trong <strong>Images → Kubernetes ISOs → Add Kubernetes Supported Version</strong>, nhập các giá trị dưới đây nếu chưa có bản ghi cho zone. ISO cộng đồng có kích thước khoảng 1 GiB. Với Direct Download tắt, <code>s-2-VM</code> cần phân giải DNS và tải được URL qua HTTPS để lưu ISO vào Secondary Storage.</p>
+      <div class="table"><table>
+        <thead><tr><th scope="col">Trường</th><th scope="col">Giá trị</th></tr></thead><tbody>
+        <tr><th scope="row">Name / Semantic Version</th><td><code>v1.34.7</code> / <code>1.34.7</code></td></tr>
+        <tr><th scope="row">Zone / Architecture</th><td><code>NT533-Basic</code> / <code>x86_64</code></td></tr>
+        <tr><th scope="row">ISO URL</th><td><code>https://download.cloudstack.org/cks/setup-v1.34.7-calico-x86_64.iso</code></td></tr>
+        <tr><th scope="row">Minimum CPU / Memory</th><td><code>2</code> / <code>2048</code> MB</td></tr>
+        <tr><th scope="row">Checksum / Direct Download</th><td><code>1ba8f3086b9a2bc1e80926502fe62dda</code> (MD5 do kho công bố) / tắt để tải qua Secondary Storage</td></tr>
+        </tbody>
+      </table></div>
+      <ol>
+        <li>Trong <strong>Images → Kubernetes ISOs</strong>, đợi <strong>State = Enabled</strong> và <strong>ISO State = Ready</strong>. Nếu form tạo cụm hiện <code>No Data</code> ở trường phiên bản, kiểm tra hai trạng thái này và zone.</li>
+        <li>Để xem tiến độ hoặc lỗi cụ thể, vào <strong>Images → ISOs → v1.34.7-Kubernetes-Binaries-ISO → Zones</strong>. Xem dòng <code>NT533-Basic</code>. Khi tải xong, cột <strong>Ready</strong> hiển thị <strong>Yes</strong>. Nếu báo <code>Unable to resolve download.cloudstack.org</code>, xem <a href="#iso-retry">xử lý tải ISO</a>.</li>
+      </ol>
+      <p>ISO chứa bộ cài Kubernetes. System VM template mặc định của CloudStack cung cấp hệ điều hành cho node CKS. Quá trình khởi tạo node vẫn cần Internet.</p>
+      <h3>Cấp phát một control node và một worker</h3>
+      <ol>
+        <li>Tạo hoặc chọn compute offering cố định <strong>2 vCPU và ít nhất 2048 MB mỗi node</strong>, dùng shared storage. Hai node cần tối thiểu 4 GiB RAM cấp phát. Offering 512 MB của <code>ha-instances</code> dưới mức này.</li>
+        <li>Trong <strong>Compute → Kubernetes → Create Kubernetes Cluster</strong>, nhập tên <code>nt533-cks01</code>, hoặc giữ <code>kubernet-cluster</code> nếu đã tạo với tên đó. Chọn <code>NT533-Basic</code>, Kubernetes <code>v1.34.7</code>, hypervisor <code>KVM</code> nếu có, offering vừa kiểm tra và <strong>Node root disk size</strong> 20 GB.</li>
+        <li>Đặt <strong>Cluster size (Worker nodes)</strong> bằng 1. Giữ mặc định 1 control node, 0 etcd node riêng, template System VM và CNI của ISO. Trong trường <strong>Network</strong> chọn <code>defaultGuestNetwork</code> nếu danh sách xác nhận đó là mạng Shared của zone và tài khoản có quyền dùng. Chọn <code>keyk8s</code> nếu muốn chẩn đoán qua SSH sau này. Bấm <strong>OK</strong>.</li>
+        <li>Mở cụm, chờ <code>Running</code> và đối chiếu hai VM do CKS tạo trong <strong>Compute → Instances</strong>. Với một control node trên Shared, endpoint dùng IP guest của control node. Trong tab <strong>Access</strong>, dùng nút tải kubeconfig của cụm.</li>
+      </ol>
+      <p>CKS 4.22.1.1 có thể tạo <code>CKSSecurityGroup-…</code> theo tài khoản với TCP 22/6443 từ mọi IPv4. Giữ cụm trong VMnet2 riêng. Nếu lab có thêm đường vào, kiểm tra và giới hạn nguồn phù hợp vì rule nhóm có thể ảnh hưởng các cụm cùng tài khoản.</p>
+      <h3>Truy cập từ máy Ubuntu có đường tới endpoint</h3>
+      <p>Trên <code>cloud-mgmt</code>, dùng file CloudStack tải xuống có tên <code>kube.conf</code>. Lệnh bên dưới đọc từ <code>~/Downloads/kube.conf</code> và lưu một bản có quyền <code>600</code> tại <code>~/.kube/nt533-cks01.yaml</code>. Nếu Firefox lưu vào thư mục khác, sửa đường dẫn nguồn theo vị trí thực tế. Kubeconfig cấp quyền quản trị cụm, nên giữ riêng cả hai bản.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu amd64 · cài kubectl 1.34.7 vào thư mục tài khoản và kiểm tra cụm CKS</figcaption><pre><code>mkdir -p "$HOME/.local/bin"
+install -d -m 700 "$HOME/.kube"
+chmod 600 "$HOME/Downloads/kube.conf"
+install -m 600 "$HOME/Downloads/kube.conf" "$HOME/.kube/nt533-cks01.yaml"
+tmp=$(mktemp -d)
+(
+  cd "$tmp" &amp;&amp;
+  curl -fsSLO https://dl.k8s.io/release/v1.34.7/bin/linux/amd64/kubectl &amp;&amp;
+  curl -fsSLO https://dl.k8s.io/release/v1.34.7/bin/linux/amd64/kubectl.sha256 &amp;&amp;
+  printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum --check &amp;&amp;
+  install -m 755 kubectl "$HOME/.local/bin/kubectl-nt533-1347"
+)
+k() { "$HOME/.local/bin/kubectl-nt533-1347" --kubeconfig "$HOME/.kube/nt533-cks01.yaml" "$@"; }
+k config view --minify -o 'jsonpath={.clusters[0].cluster.server}'
+printf '\n'
+k version
+k wait --for=condition=Ready nodes --all --timeout=180s
+k get nodes -o wide
+k get pods -A -o wide</code></pre></figure>
+      <p class="sources"><a href="https://docs.cloudstack.apache.org/en/4.22.1.1/plugins/cloudstack-kubernetes-service.html">Tạo và truy cập cụm CKS</a> · <a href="https://cloudstack.apache.org/api/apidocs-4.22/apis/addKubernetesSupportedVersion.html">Trường đăng ký ISO</a> · <a href="https://download.cloudstack.org/cks/md5sum.txt">Checksum ISO</a> · <a href="https://github.com/apache/cloudstack/blob/4.22.1.1/plugins/integrations/kubernetes-service/src/main/java/com/cloud/kubernetes/cluster/KubernetesClusterManagerImpl.java#L1742-L1762">Security group trong mã CloudStack 4.22.1.1</a> · <a href="https://v1-34.docs.kubernetes.io/docs/tasks/tools/install-kubectl-linux/">Cài và kiểm tra kubectl</a></p>
+    </section>
+
+    <section id="demo-cks">
+      <h2>2. Kịch bản demo CKS</h2>
+      <p>Mở sẵn CloudStack UI, terminal Ubuntu trên <code>cloud-mgmt</code> và một terminal thứ hai để thử HTTP. Chờ ISO Ready và cụm Running trước buổi demo nếu thời gian trình bày ngắn. Khi trình bày lại kết quả đã chuẩn bị, dùng cụm đang chạy và ảnh form đã lưu.</p>
+      <div class="table"><table>
+        <thead><tr><th scope="col">Lượt</th><th scope="col">Thao tác</th><th scope="col">Điểm cần chỉ trên màn hình</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">T0 · CloudStack cấp cụm</th><td>Hiện <strong>Kubernetes ISOs</strong> và cụm <code>Running</code>. Mở <strong>Instances</strong> để thấy hai VM được tạo. Trên <code>cloud-mgmt</code> chạy <code>k get nodes -o wide</code>.</td><td>ISO <code>Ready</code>, version <code>v1.34.7</code>, hai node <code>Ready</code>. Đối chiếu <code>INTERNAL-IP</code> với IP VM. Chỉ ra control plane và worker.</td></tr>
+        <tr><th scope="row">T1 · Triển khai Nginx</th><td>Áp dụng manifest ở mục <a href="#tests">lệnh kiểm thử</a>, đợi rollout và hiển thị Deployment, Pod, Service và EndpointSlice.</td><td>Deployment có <code>1/1</code> Ready. EndpointSlice có địa chỉ Pod nhận lưu lượng từ Service.</td></tr>
+        <tr><th scope="row">T2 · Gọi ứng dụng</th><td>Gọi Service từ trong Pod, rồi <code>port-forward</code> và mở <code>http://127.0.0.1:18081/</code> trong Firefox trên <code>cloud-mgmt</code>.</td><td>HTTP <code>200</code> ở terminal thứ hai và trang Nginx trên trình duyệt. Đọc rõ địa điểm chạy phép thử.</td></tr>
+        <tr><th scope="row">T3 · Scale và phục hồi</th><td>Tăng Deployment lên 2 replica, ghi tên Pod rồi xóa một Pod trong namespace demo. Chờ rollout, đối chiếu tên mới và chạy lại T2.</td><td>Hai Pod Ready trước và sau, có Pod mới và HTTP <code>200</code> sau phục hồi. Ghi cột <code>NODE</code> theo kết quả thực tế.</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Lời trình bày gợi ý.</strong> CloudStack tạo và quản lý các VM node. Kubernetes chạy workload trên các node đó, phân phối lưu lượng qua Service và tạo Pod thay thế để duy trì số replica. Phép thử xóa Pod kiểm chứng phục hồi ở lớp ứng dụng.</p>
+      <p>Nếu phần chấm yêu cầu scale cả cụm, CKS có thao tác <strong>Scale</strong> trong trang cụm <code>CloudManaged</code>. Chỉ tăng worker từ 1 lên 2 khi còn đủ tài nguyên cho một node nữa. Chờ cụm <code>Running</code> và dùng <code>k get nodes -o wide</code> để xác nhận worker mới <code>Ready</code>. <a href="https://docs.cloudstack.apache.org/en/4.22.1.1/plugins/cloudstack-kubernetes-service.html#scaling-kubernetes-cluster">Scale cụm CKS 4.22.1.1</a></p>
+    </section>
+
+    <section id="tests">
+      <h2>3. Lệnh kiểm thử Pod, Service, HTTP và phục hồi</h2>
+      <p>Thực hiện trên <code>cloud-mgmt</code> sau khi đã đặt kubeconfig CKS và khai báo hàm <code>k</code>. Nếu mở terminal mới để chạy <code>kubectl</code>, khai báo lại hàm. Với cụm K3s trong phụ lục, dùng <code>k() { sudo k3s kubectl "$@"; }</code> trên K3s server.</p>
+      <h3>T1 · Cụm và ứng dụng sẵn sàng</h3>
+      <p>Xác nhận phiên bản và IP node thuộc cụm đang kiểm thử trước khi tạo workload. Manifest dùng namespace riêng, một replica Nginx và Service ClusterIP. Có thể áp dụng lại cùng manifest sau khi xử lý lỗi.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · triển khai ứng dụng kiểm thử</figcaption><pre><code>k create namespace nt533-k8s-demo --dry-run=client -o yaml | k apply -f -
+k -n nt533-k8s-demo apply -f - &lt;&lt;'YAML'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hello-nginx
+  template:
+    metadata:
+      labels:
+        app: hello-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:1.28.0-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-nginx
+spec:
+  type: ClusterIP
+  selector:
+    app: hello-nginx
+  ports:
+    - port: 80
+      targetPort: http
+YAML
+k -n nt533-k8s-demo rollout status deploy/hello-nginx --timeout=180s
+k -n nt533-k8s-demo get deploy,pod,svc -o wide
+k -n nt533-k8s-demo get endpointslices -l kubernetes.io/service-name=hello-nginx</code></pre></figure>
+      <p><strong>Đạt</strong> khi Deployment có <code>1/1</code> Ready, Pod Ready và EndpointSlice có địa chỉ Pod. Nếu kubeconfig CKS thực thi ở một máy riêng, kiểm thử này cũng xác nhận đường quản trị từ máy đó tới API server.</p>
+      <h3>T2 · DNS, ClusterIP và HTTP</h3>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · qua Service từ bên trong cụm, sau đó mở port-forward</figcaption><pre><code>k -n nt533-k8s-demo exec deploy/hello-nginx -- wget -qO- http://hello-nginx/
+k -n nt533-k8s-demo port-forward svc/hello-nginx 18081:80 --address 127.0.0.1</code></pre></figure>
+      <p>Lệnh đầu kiểm tra DNS nội bộ và HTTP qua ClusterIP. Giữ terminal 1 đang chạy port-forward, rồi thử HTTP từ terminal 2 hoặc Firefox trên chính <code>cloud-mgmt</code>.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · cloud-mgmt, terminal 2</figcaption><pre><code>curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' --max-time 10 http://127.0.0.1:18081/</code></pre></figure>
+      <p><strong>Tuỳ chọn từ Windows.</strong> Nếu Windows đã SSH được vào máy Ubuntu đang chạy port-forward, có thể mở tunnel để gọi HTTP từ Windows. Kết nối tới <code>cloud-mgmt</code> khi dùng CKS.</p>
+      <figure class="command" data-shell="powershell"><figcaption>Windows · PowerShell 1, giữ tunnel mở</figcaption><pre><code>$LabSshUser = Read-Host 'Ten tai khoan SSH tren may Ubuntu'
+$LabSshHost = Read-Host 'IP may Ubuntu dang chay port-forward'
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18081:127.0.0.1:18081 "${LabSshUser}@${LabSshHost}"</code></pre></figure>
+      <figure class="command" data-shell="powershell"><figcaption>Windows · PowerShell 2</figcaption><pre><code>curl.exe -fsS -o NUL -w 'HTTP %{http_code}\n' --max-time 10 http://127.0.0.1:18081/</code></pre></figure>
+      <p><strong>Đạt</strong> khi lệnh trong Pod trả nội dung Nginx và máy quản trị nhận <code>HTTP 200</code>. Ghi máy thực hiện phép thử trong báo cáo. Dừng port-forward và tunnel trước T3 bằng Ctrl+C.</p>
+      <h3>T3 · Tăng replica và tạo lại Pod</h3>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · chỉ tác động namespace demo</figcaption><pre><code>ns=nt533-k8s-demo
+k -n "$ns" scale deploy/hello-nginx --replicas=2
+k -n "$ns" rollout status deploy/hello-nginx --timeout=180s
+k -n "$ns" get pods -l app=hello-nginx -o wide
+old_pod=$(k -n "$ns" get pods -l app=hello-nginx -o 'jsonpath={.items[0].metadata.name}')
+printf 'Pod se xoa: %s\n' "$old_pod"
+k -n "$ns" delete pod "$old_pod" --wait=true --timeout=90s
+k -n "$ns" rollout status deploy/hello-nginx --timeout=180s
+k -n "$ns" get pods -l app=hello-nginx -o wide</code></pre></figure>
+      <p><strong>Đạt</strong> khi có hai Pod Ready, xuất hiện tên Pod mới thay cho Pod vừa xóa và chạy lại T2 trả HTTP 200. Nếu port-forward cũ mất kết nối khi Pod bị xóa, mở lại. Với hai node, ghi cột <code>NODE</code> để xác nhận vị trí thật của các Pod. Scale Deployment là thay đổi số Pod còn thêm worker là thay đổi số node.</p>
+      <p class="sources"><a href="https://v1-34.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployment và replica</a> · <a href="https://v1-34.docs.kubernetes.io/docs/concepts/services-networking/service/">Service và EndpointSlice</a> · <a href="https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/">kubectl port-forward</a> · <a href="https://hub.docker.com/layers/library/nginx/1.28.0-alpine/images/sha256-ebd7cd95af06f54013757a30a148fb4d63b80d28503c291455b60027b764271c">Image Nginx thử nghiệm</a></p>
+    </section>
+
+    <section id="iso-retry">
+      <h2>4. Khắc phục ISO kẹt Allocated</h2>
+      <p>Trong lượt lab ngày 07/12, tab <strong>Zones</strong> hiện <code>Unable to resolve download.cloudstack.org</code>. SSVM đang <code>Running / Up</code>, nhưng <code>cloud-mgmt</code> ưu tiên default route qua Windows VMnet2 <code>10.53.0.1</code> và thiếu NAT. Sau khi sửa route và thêm MASQUERADE, yêu cầu HEAD từ SSVM trả <code>HTTP 200</code>. Người vận hành sau đó báo tác vụ đang chạy. Xác nhận tiến độ và kết quả cuối trong UI.</p>
+      <ol>
+        <li>Xác minh <strong>Infrastructure → System VMs</strong>. Ghi SSVM, host KVM và IP link-local hiện tại. Lab quan sát <code>s-2-VM</code> trên <code>kvm-01</code>, IP link-local <code>169.254.187.31</code>. Nếu SSVM đã di chuyển hoặc được thay thế, dùng giá trị đang hiện trong UI.</li>
+        <li>Trên host đang chạy SSVM, kết nối bằng key hệ thống của CloudStack. Sau đó chạy <code>curl</code> bên trong SSVM để kiểm tra đường đến kho ISO.</li>
+      </ol>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · kvm-01, dùng IP link-local hiện tại của SSVM</figcaption><pre><code>sudo ssh -o ConnectTimeout=5 -i /root/.ssh/id_rsa.cloud -p 3922 root@169.254.187.31</code></pre></figure>
+      <figure class="command" data-shell="bash"><figcaption>Debian · bên trong s-2-VM</figcaption><pre><code>ip -4 route get 1.1.1.1
+curl -4 -sS -IL --connect-timeout 5 --max-time 20 \
+  https://download.cloudstack.org/cks/setup-v1.34.7-calico-x86_64.iso
+tail -n 300 /var/log/cloud.log | grep -aiE 'setup-v1\.34\.7|DownloadCommand|download|timeout' | tail -n 30</code></pre></figure>
+      <p>Nếu route của SSVM bị redirect qua <code>10.53.0.1</code> hoặc truy cập Internet thất bại, kiểm tra cấu hình trên <code>cloud-mgmt</code>. Với IP private SSVM quan sát được là <code>10.53.0.47</code>, route chuyển tiếp phải ra <code>ens33</code> qua <code>192.168.244.2</code> trong lần đo.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · cloud-mgmt, kiểm tra route và NAT</figcaption><pre><code>ip -4 route show default
+ip -4 route get 1.1.1.1 from 10.53.0.47 iif ens35
+sysctl net.ipv4.ip_forward
+sudo iptables -t nat -nvL POSTROUTING
+sudo iptables -nvL FORWARD</code></pre></figure>
+      <p>Chỉ chạy lệnh xóa route nếu hiện đủ hai default route và đã xác minh gateway NAT trên <code>ens33</code>. Chạy nhóm lệnh MASQUERADE nếu mạng lab đi Internet qua <code>cloud-mgmt</code>, IP forwarding đã bật và firewall hiện chưa có rule NAT tương đương. Các lệnh dưới áp dụng cho phiên đang chạy.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · cloud-mgmt, sửa lỗi đã xác nhận trong lab</figcaption><pre><code># Chạy dòng này nếu default route sai còn hiện trong kết quả kiểm tra.
+sudo ip route del default via 10.53.0.1 dev ens35
+# Chạy nhóm lệnh này nếu thiếu NAT cho subnet lab trên ens33.
+sudo iptables -t nat -C POSTROUTING -s 10.53.0.0/24 -o ens33 -j MASQUERADE ||
+  sudo iptables -t nat -A POSTROUTING -s 10.53.0.0/24 -o ens33 -j MASQUERADE</code></pre></figure>
+      <p>Nếu SSVM vẫn giữ route có chữ <code>redirected</code>, chạy <code>ip -4 route flush cache</code> trên SSVM rồi thử lại HTTPS. Sau khi kiểm tra thành công, lưu điều chỉnh vào cấu hình mạng và firewall đang quản lý <code>cloud-mgmt</code> để chúng tồn tại sau reboot.</p>
+      <p><strong>Sau khi HTTPS hoạt động.</strong> Nếu tab Zones có tiến độ tải, đợi ISO về Ready. Nếu vẫn hiện lỗi DNS từ lần tải cũ, kiểm tra cụm nào đang dùng phiên bản. Với bản ghi <code>v1.34.7</code> chưa được cụm nào sử dụng, có thể xóa qua <strong>Images → Kubernetes ISOs</strong> rồi đăng ký lại với cấu hình ở bước 1. Thao tác xóa phiên bản cũng xóa ISO đi kèm. Kiểm tra lại tab <strong>Zones</strong> trên bản ghi mới.</p>
+      <p class="sources"><a href="https://docs.cloudstack.apache.org/en/4.22.1.1/adminguide/systemvm.html#accessing-system-vms">Truy cập Secondary Storage VM trên KVM</a> · <a href="https://github.com/apache/cloudstack/blob/4.22.1.1/plugins/integrations/kubernetes-service/src/main/java/com/cloud/kubernetes/version/KubernetesVersionManagerImpl.java#L484-L510">Xóa phiên bản CKS và ISO liên kết</a></p>
+    </section>
+
+    <section id="troubleshoot">
+      <h2>5. Xử lý lỗi theo dấu hiệu</h2>
+      <div class="table"><table>
+        <thead><tr><th scope="col">Dấu hiệu</th><th scope="col">Kiểm tra và cách xử lý</th></tr></thead><tbody>
+        <tr><th scope="row">UI 8080 không phản hồi</th><td>So sánh localhost, IP <code>10.53.0.10</code> và Windows. Nếu localhost lỗi, xem log Management, MySQL và <code>sudo ss -lntp</code>. Nếu localhost được còn Windows lỗi, kiểm tra VMnet2, IP, route và firewall cổng 8080. Với hai default route trên VM1, dùng <code>ip route get 1.1.1.1</code> để xem route thực tế.</td></tr>
+        <tr><th scope="row">VM đứng ở Starting hoặc thiếu capacity</th><td>Đọc Events của tác vụ. Kiểm tra host Up/Enabled, quota, template Ready và tài nguyên theo từng host. Nếu agent mất kết nối, kiểm tra <code>cloudstack-agent</code>, <code>/dev/kvm</code>, bridge và đường đến Management. Nếu NFS lỗi, xem export, quyền và dung lượng. Giảm số guest lab chạy cùng lúc nếu cần.</td></tr>
+        <tr><th scope="row">Guest không tải được installer hoặc image</th><td>Trên guest, kiểm tra IP cấp phát, default route, DNS bằng <code>getent</code> và HTTPS bằng <code>curl</code>. Nếu <code>10.53.0.10</code> là gateway thực, xem route ra <code>ens33</code>, <code>sysctl net.ipv4.ip_forward</code> và rule NAT/forwarding trên VM1. Lỗi ping có thể do ICMP bị lọc, hãy đối chiếu với HTTPS.</td></tr>
+        <tr><th scope="row">CKS thiếu mục Kubernetes hay thiếu version</th><td>Kiểm tra role, <code>cloud.kubernetes.service.enabled</code> và lần khởi động lại. Version cần đúng zone/kiến trúc, <code>Enabled</code> và ISO <code>Ready</code>. Nếu lỗi tải ISO, xem tình trạng Secondary Storage VM, dung lượng NFS, DNS/HTTPS từ SSVM và checksum.</td></tr>
+        <tr><th scope="row">Tạo cụm lỗi 530 và log báo endpoint.url chứa localhost</th><td>Lưu <code>http://10.53.0.10:8080/client/api</code> theo phần <a href="#cks-endpoint">kiểm tra API endpoint</a>, rồi thử lại với <code>defaultGuestNetwork</code> và 1 worker. Che giá trị <code>sessionkey</code> trước khi chia sẻ log Management.</td></tr>
+        <tr><th scope="row">CKS tạo mạng thất bại</th><td>Chọn mạng Shared hiện hữu trong form. Kiểm tra scope mạng, IP còn trống và tài khoản được phép sử dụng. Nếu mạng Shared chưa xuất hiện hoặc không hoạt động trong Basic Zone, ghi thông báo lỗi, kiểm tra lại với tài khoản quản trị và dùng K3s trên guest để tiếp tục.</td></tr>
+        <tr><th scope="row">CKS ở Alert, VM đã Running nhưng API timeout</th><td>Xem Events và log Management theo tên/ID cụm. Xác nhận VM1 truy cập TCP 22 và 6443 tới control node Shared, kiểm tra SG rồi kiểm tra cloud-init và kubelet trên control node. SSH trực tiếp vào IP guest với user <code>cloud</code> nếu đã chọn key. Kiểm tra thêm Calico, CIDR và kết nối node–node khi worker chưa Ready.</td></tr>
+        <tr><th scope="row">K3s agent không join hoặc node NotReady</th><td>Đọc log <code>k3s-agent</code>, xác thực IP server, version, token và TCP 6443. Kiểm tra hostname khác nhau, giờ hệ thống, UDP 8472 giữa hai node và CIDR Flannel. Trên server xem điều kiện node, Pod hệ thống và Events.</td></tr>
+        <tr><th scope="row">kubectl báo x509 hoặc Forbidden</th><td>Kiểm tra endpoint, thời gian và kubeconfig đúng cụm. Với CKS tải lại từ Access nếu cần. Với K3s chạy <code>sudo k3s kubectl</code> ngay trên server. Giữ kiểm tra TLS và xác nhận quyền của tài khoản đang dùng.</td></tr>
+        <tr><th scope="row">Pod Pending / ImagePullBackOff / CrashLoopBackOff</th><td>Đọc <code>describe pod</code> và Events. Pending thường gắn với tài nguyên hoặc scheduling. Lỗi pull cần kiểm tra DNS, registry và quota pull. CrashLoop cần xem <code>logs --previous</code> và trạng thái lần chạy trước.</td></tr>
+        <tr><th scope="row">Service không có endpoint hoặc Windows báo lỗi</th><td>So sánh selector với label và readiness probe. Nếu HTTP trong Ubuntu hoạt động, kiểm tra tunnel và cổng local Windows. Nếu Service lỗi trong Pod, kiểm tra CoreDNS, EndpointSlice và pod networking. Sau khi thay Pod, mở port-forward mới.</td></tr>
+        </tbody>
+      </table></div>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · cloud-mgmt, tìm lỗi trong phiên triển khai</figcaption><pre><code>sudo journalctl -u cloudstack-management -n 100 --no-pager
+sudo tail -n 100 /var/log/cloudstack/management/management-server.log
+ip route get 1.1.1.1
+sysctl net.ipv4.ip_forward</code></pre></figure>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · K3s server hoặc control node CKS, chọn dòng đúng phương án</figcaption><pre><code># K3s server
+sudo journalctl -u k3s -n 100 --no-pager
+# K3s worker
+sudo journalctl -u k3s-agent -n 100 --no-pager
+# CKS control node
+sudo cloud-init status --long
+sudo tail -n 100 /var/log/cloud-init-output.log
+sudo journalctl -u kubelet -n 100 --no-pager</code></pre></figure>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · với hàm k của cụm đang kiểm thử</figcaption><pre><code>k get nodes -o wide
+k get pods -A -o wide
+k get events -A --sort-by=.lastTimestamp | tail -n 40
+k -n nt533-k8s-demo describe pods -l app=hello-nginx
+k -n nt533-k8s-demo logs deploy/hello-nginx --tail=60
+k -n nt533-k8s-demo get endpointslices -l kubernetes.io/service-name=hello-nginx -o wide</code></pre></figure>
+    </section>
+
+    <section id="handoff">
+      <h2>6. Minh chứng, nối OpenFaaS và dọn demo</h2>
+      <p>Ghi thời điểm, phương án, version thực tế, zone, tên cụm, VM ID và host KVM. Tên node trong Kubernetes là hostname của guest hoặc tên node do CKS đặt. Đối chiếu với IP guest và mục Instances để xác nhận vị trí trên KVM.</p>
+      <div class="checks">
+        <label><input id="check-evidence-infra" type="checkbox"> 01 · CloudStack UI, VM ID, host KVM và IP guest. Với CKS lưu thêm cluster Running và version/ISO Ready.</label>
+        <label><input id="check-evidence-nodes" type="checkbox"> 02 · Kết quả version, node Ready, Pod hệ thống và trạng thái từng node.</label>
+        <label><input id="check-evidence-http" type="checkbox"> 03 · Deployment, Service, EndpointSlice và HTTP 200 từ máy đã ghi trong biên bản.</label>
+        <label><input id="check-evidence-recovery" type="checkbox"> 04 · Hai replica trước và sau khi xóa Pod, tên Pod cũ/mới và kết quả HTTP khi thử lại.</label>
+      </div>
+      <p>Mẫu ghi kết quả để điền sau khi chạy. Loại token, kubeconfig, khóa SSH và thông tin đăng nhập khỏi ảnh hoặc log trước khi nộp.</p>
+      <div class="table"><table><caption>Phiếu kết quả</caption>
+        <thead><tr><th scope="col">Phép thử</th><th scope="col">Tiêu chí đạt</th><th scope="col">Điền sau khi chạy</th></tr></thead><tbody>
+        <tr><th scope="row">T0 · Cấp cụm CKS</th><td>ISO Ready, cụm Running, 1 control node và 1 worker Ready.</td><td>Version · Hai VM ID · IP · Host KVM · Ảnh</td></tr>
+        <tr><th scope="row">T1 · Sẵn sàng</th><td>Deployment 1/1, Pod Ready, Service có endpoint.</td><td>Thời điểm · Tên Pod · Ảnh</td></tr>
+        <tr><th scope="row">T2 · Truy cập</th><td>DNS nội bộ và ClusterIP hoạt động, máy thử nhận HTTP 200.</td><td>Máy thử · HTTP · Ảnh</td></tr>
+        <tr><th scope="row">T3 · Phục hồi Pod</th><td>Quay về hai Pod Ready, có Pod mới, HTTP 200 khi thử lại.</td><td>Pod cũ/mới · Thời điểm · Ảnh</td></tr>
+        </tbody></table></div>
+      <p><strong>OpenFaaS trên cụm K3s hiện có.</strong> Nếu trình bày thêm phần function, dùng cụm K3s của hướng dẫn OpenFaaS và tiếp tục ở D.5–D.8. Kiểm tra context trước khi chạy lệnh OpenFaaS. Workload Nginx và port <code>18081</code> phục vụ kiểm thử Kubernetes. <a href="https://docs.openfaas.com/deployment/kubernetes/">Triển khai OpenFaaS CE</a></p>
+      <p><strong>Dọn workload.</strong> Sau khi lưu minh chứng, dừng tunnel và port-forward bằng Ctrl+C. Lệnh dưới xóa toàn bộ tài nguyên trong namespace thử nghiệm. Xác nhận namespace chỉ chứa tài nguyên của bài lab trước khi chạy.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · kiểm tra và dọn namespace thử nghiệm khi đã ghi hình</figcaption><pre><code>k -n nt533-k8s-demo get deploy,pod,svc
+k delete namespace nt533-k8s-demo --wait=true --timeout=120s</code></pre></figure>
+      <p>Giữ VM K3s nếu dùng tiếp OpenFaaS. Với cụm CKS dành riêng cho demo, có thể dừng từ giao diện CloudStack để trả RAM và CPU. Chỉ dùng Delete Cluster khi đã lưu dữ liệu cần giữ và xác nhận đúng cụm demo.</p>
+    </section>
+
+    <section id="k3s">
+      <h2>Phụ lục A. Cài K3s trên guest CloudStack</h2>
+      <ol>
+        <li>Trong <strong>Compute → Instances → Add Instance</strong>, chọn <code>NT533-Basic</code>, template Ubuntu Server 24.04 amd64 cho KVM ở trạng thái Ready và compute offering theo phần kiểm tra hạ tầng.</li>
+        <li>Đặt tên <code>k3s-srv01</code>, dùng shared primary NFS và chọn SSH key nếu template hỗ trợ cloud-init. Trong security group dành cho guest, cho phép TCP 22 từ IP máy quản trị. Sau khi VM Running, ghi VM ID, host KVM, địa chỉ guest và tên tài khoản Ubuntu thực tế.</li>
+        <li>Đăng nhập guest bằng SSH key. Kiểm tra gateway, DNS, thời gian và đường ra Internet của guest trước khi cài.</li>
+      </ol>
+      <h3 id="guest-login">Đăng nhập khi mật khẩu guest bị khóa</h3>
+      <p>Ubuntu cloud image thường dùng tài khoản <code>ubuntu</code> và khóa SSH. CloudStack Console mở màn hình đăng nhập của guest. Nếu template tùy chỉnh, dùng tài khoản theo tài liệu template.</p>
+      <ul>
+        <li><strong>VM mới.</strong> Dùng template có cloud-init nhận khóa từ CloudStack. Đăng ký public key của bạn trong <strong>Compute → SSH Key Pairs</strong>, rồi chọn key trong wizard tạo VM. Giữ private key trên Windows. Nếu chưa có template phù hợp, dùng Ubuntu Server ISO để tạo guest và đặt tài khoản trong trình cài đặt.</li>
+        <li><strong>VM đã tạo và thiếu key.</strong> Nếu template hỗ trợ áp dụng key mới lúc boot, dừng đúng guest khi có thể gián đoạn, chọn <strong>Reset SSH Key Pair</strong>, chọn key và Start lại. Với VM có dữ liệu, xác minh template và phương án sao lưu trước khi xử lý sâu hơn.</li>
+      </ul>
+      <figure class="command" data-shell="powershell"><figcaption>Windows · kiểm tra cổng SSH và đăng nhập bằng khóa đã đăng ký</figcaption><pre><code>$GuestIp = Read-Host 'IP guest trong CloudStack'
+$GuestKey = Read-Host 'Duong dan private key tren Windows'
+Test-NetConnection $GuestIp -Port 22
+ssh -o IdentitiesOnly=yes -i "$GuestKey" "ubuntu@$GuestIp"</code></pre></figure>
+      <p>Nếu timeout, kiểm tra IP, route VMnet2 và TCP 22 trong Security Group. Nếu báo <code>Permission denied (publickey)</code>, kiểm tra username, private key tương ứng và khả năng nhận public key của template.</p>
+      <p class="sources"><a href="https://docs.cloudstack.apache.org/en/4.22.1.1/adminguide/virtual_machines.html#resetting-ssh-keys">Reset SSH Key Pair</a> · <a href="https://docs.cloudstack.apache.org/en/4.22.1.1/adminguide/templates/_cloud_init.html">Cloud-init và SSH keys</a></p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · guest k3s-srv01</figcaption><pre><code>hostname
+uname -m
+ip -br addr
+ip route
+timedatectl status
+ping -c 2 10.53.0.10
+getent ahostsv4 get.k3s.io github.com registry-1.docker.io
+curl -fsSL --max-time 20 https://get.k3s.io -o /tmp/nt533-install-k3s.sh
+curl -sS --max-time 15 -o /dev/null -w 'Registry HTTP %{http_code}\n' https://registry-1.docker.io/v2/</code></pre></figure>
+      <p>Registry thường trả <code>401</code> cho yêu cầu chưa xác thực. Mã đó xác nhận kết nối HTTPS tới registry. Tải image thật được kiểm tra ở bước workload. Nếu guest thiếu <code>curl</code>, cài bằng <code>sudo apt update</code> và <code>sudo apt install -y curl ca-certificates</code> sau khi xác nhận route và DNS.</p>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · guest mới, xem script rồi cài phiên bản đã chọn</figcaption><pre><code>less /tmp/nt533-install-k3s.sh
+sudo env INSTALL_K3S_VERSION='v1.34.13+k3s1' sh /tmp/nt533-install-k3s.sh server
+sudo systemctl status k3s --no-pager
+sudo k3s --version
+sudo k3s kubectl wait --for=condition=Ready nodes --all --timeout=180s
+sudo k3s kubectl get nodes -o wide
+sudo k3s kubectl get pods -A -o wide</code></pre></figure>
+      <p>Thoát <code>less</code> bằng phím <kbd>q</kbd>. Cấu hình mặc định dùng Flannel VXLAN và CIDR <code>10.42.0.0/16</code> cho Pod, <code>10.43.0.0/16</code> cho Service. Đối chiếu hai dải với mạng riêng và VPN đang dùng. Giữ TCP 6443 trong lab nếu chỉ quản trị bằng <code>sudo k3s kubectl</code> qua SSH. Khi node <code>Ready</code>, có thể chuyển thẳng đến <a href="#tests">kiểm thử</a>.</p>
+      <p class="sources"><a href="https://docs.k3s.io/quick-start">K3s Quick Start</a> · <a href="https://docs.k3s.io/reference/env-variables">Biến môi trường cài đặt K3s</a> · <a href="https://docs.k3s.io/installation/requirements">Tài nguyên và cổng mạng K3s</a></p>
+    </section>
+
+    <section id="worker">
+      <h2>Phụ lục B. Thêm worker K3s</h2>
+      <ol>
+        <li>Tạo thêm guest <code>k3s-wrk01</code> trong cùng mạng, với hostname riêng, IP ổn định trong thời gian lab và truy cập Internet. Kiểm tra cả hai guest đáp ứng điều kiện tài nguyên. Vị trí trên hai KVM host khác nhau cần xác minh trong UI nếu dùng làm minh chứng.</li>
+        <li>Trong CloudStack Security Groups và firewall guest, cho phép TCP 6443 từ IP worker đến server, UDP 8472 và TCP 10250 giữa IP hai node lab. Giữ UDP 8472 trong phạm vi node. Kiểm tra địa chỉ <code>InternalIP</code> server bằng <code>sudo k3s kubectl get nodes -o wide</code>.</li>
+        <li>Lấy token của server qua phiên quản trị riêng từ <code>/var/lib/rancher/k3s/server/node-token</code> bằng <code>sudo cat</code>. Không chụp, ghi vào báo cáo hay dán token vào dòng lệnh lưu lịch sử.</li>
+      </ol>
+      <figure class="command" data-shell="bash"><figcaption>Ubuntu · chỉ trên worker mới, nhập IP và token khi được hỏi</figcaption><pre><code>read -rp 'IP của k3s-srv01: ' SERVER_IP
+curl -fsSL --max-time 20 https://get.k3s.io -o /tmp/nt533-install-k3s.sh
+less /tmp/nt533-install-k3s.sh
+sudo -v
+sudo install -d -m 700 /etc/rancher/k3s
+read -rsp 'Token của server: ' JOIN_TOKEN
+printf '\n'
+printf '%s\n' "$JOIN_TOKEN" | sudo sh -c 'umask 077; cat > /etc/rancher/k3s/nt533-agent-token'
+unset JOIN_TOKEN
+sudo env INSTALL_K3S_VERSION='v1.34.13+k3s1' sh /tmp/nt533-install-k3s.sh agent \
+  --server "https://${SERVER_IP}:6443" --token-file /etc/rancher/k3s/nt533-agent-token
+sudo systemctl status k3s-agent --no-pager</code></pre></figure>
+      <p>Nếu server OpenFaaS đã có phiên bản K3s khác, thay <code>INSTALL_K3S_VERSION</code> bằng phiên bản thực tế của server sau khi đối chiếu release tương ứng. Trên server, chạy <code>sudo k3s kubectl get nodes -o wide</code> và đợi hai dòng <code>Ready</code>. Cột role của worker K3s có thể hiển thị <code>&lt;none&gt;</code>.</p>
+      <p class="sources"><a href="https://docs.k3s.io/cli/agent">Cờ server và token-file của K3s agent</a> · <a href="https://docs.k3s.io/installation/requirements#inbound-rules-for-k3s-nodes">Cổng vào cho các node K3s</a></p>
+    </section>
+
+    <section id="sources">
+      <h2>Nguồn đối chiếu</h2>
+      <ul>
+        <li>Hồ sơ lab trong <code>NT533-Overleaf/main.tex</code>, cuộc trò chuyện <em>Triển khai Private Cloud</em> và mẫu <code>NT533_Huong_dan_4_Demo_CloudStack_K3s_OpenFaaS.html</code> trong Downloads. Cấu hình trong hồ sơ là điểm xuất phát, còn trạng thái runtime cần xác nhận ở bước 0.</li>
+        <li>Tài liệu và mã theo phiên bản CloudStack. <a href="https://docs.cloudstack.apache.org/en/4.22.1.1/plugins/cloudstack-kubernetes-service.html">CKS 4.22.1.1</a> · <a href="https://cloudstack.apache.org/api/apidocs-4.22/apis/createKubernetesCluster.html">API tạo cụm 4.22</a> · <a href="https://github.com/apache/cloudstack/blob/4.22.1.1/ui/src/views/compute/CreateKubernetesCluster.vue">Form tạo cụm</a></li>
+        <li>Bản phát hành, cấu hình và truy cập K3s. <a href="https://github.com/k3s-io/k3s/releases/tag/v1.34.13%2Bk3s1">Release v1.34.13+k3s1</a> · <a href="https://docs.k3s.io/installation/configuration">Cấu hình cài đặt</a> · <a href="https://docs.k3s.io/cluster-access">Quản trị và kubeconfig</a></li>
+      </ul>
+      <p class="note">Các bước đã được đối chiếu với tài liệu và mã nguồn công khai. Kết quả đạt trong bảng là tiêu chí nghiệm thu. Việc cấp VM, cài cụm và chạy các phép thử cần thực hiện trên lab NT533.</p>
+    </section>
+  </main>
+</div>
+<script>
+  const notice = document.getElementById('notice');
+  const boxes = [...document.querySelectorAll('.checks input')];
+  const key = 'nt533-kubernetes-checklist-v1';
+  try {
+    const checked = JSON.parse(localStorage.getItem(key) || '[]');
+    for (const box of boxes) box.checked = checked.includes(box.id);
+  } catch { /* The checklist still works when browser storage is unavailable. */ }
+
+  function saveChecklist() {
+    try {
+      localStorage.setItem(key, JSON.stringify(boxes.filter(box => box.checked).map(box => box.id)));
+    } catch { /* Keep the current page state. */ }
+  }
+
+  for (const box of boxes) box.addEventListener('change', saveChecklist);
+  document.getElementById('reset').addEventListener('click', () => {
+    for (const box of boxes) box.checked = false;
+    saveChecklist();
+    notice.textContent = 'Đã bỏ dấu checklist.';
+  });
+  document.getElementById('print').addEventListener('click', () => window.print());
+
+  for (const figure of document.querySelectorAll('.command')) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Sao chép';
+    button.addEventListener('click', async () => {
+      const code = figure.querySelector('code');
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = 'Đã sao chép';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = 'Nhấn Ctrl+C';
+      }
+    });
+    figure.querySelector('figcaption').append(button);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+\chapter{Mở rộng với Kubernetes và xử lý sự kiện}
+\section{Cụm Kubernetes trên CloudStack}
+CloudStack Kubernetes Service (CKS) tạo các VM cho cụm \texttt{nt533-k8s}
+trong zone \texttt{NT533-Basic}. Cụm sử dụng Kubernetes v1.34.7, Calico
+v3.30.6 và containerd. Tại thời điểm kiểm tra bằng \texttt{kubectl},
+control plane \texttt{10.53.0.61} và worker \texttt{10.53.0.78} đều
+\texttt{Ready}. Hai node dùng Debian 12 trong Guest của CKS. Các VM hạ
+tầng CloudStack vẫn dùng Ubuntu như mô tả ở Chương 2. Giao diện CloudStack
+có lúc hiển thị \texttt{Starting} dù lần truy vấn từ terminal cho thấy các
+node \texttt{Ready}. Hai ảnh ghi trạng thái ở các mốc khác nhau và từ hai
+tầng khác nhau.
+
+\reportfigure{demo-04/cloudstack-cks}{Cụm CKS trong CloudStack}
+
+Trong giai đoạn triển khai, ISO CKS từng ở \texttt{Allocated} do Secondary
+Storage VM không phân giải được máy chủ tải. Nhóm đã điều chỉnh tuyến ra ngoài qua VMware NAT trên \texttt{ens33},
+kiểm tra chuyển tiếp và NAT, rồi đăng ký lại ISO. Một lỗi tạo cụm khác
+liên quan đến \texttt{endpoint.url} còn trỏ về localhost. Sau khi cấu hình
+endpoint API của CloudStack trên mạng lab, nhóm tạo được cụm và truy vấn
+API Kubernetes bằng kubeconfig riêng.
+
+\section{Nginx, DNS nội cụm và phục hồi Pod}
+Namespace \texttt{nt533-k8s-demo} chứa Deployment và Service
+\texttt{hello-nginx}. Deployment dùng image \texttt{nginx:1.28.0-alpine}.
+Service có ClusterIP \texttt{10.96.109.228}, cổng 80. Deployment có hai replica sẵn sàng, EndpointSlice chứa hai địa chỉ Pod
+\texttt{192.168.1.140} và \texttt{192.168.1.141}. Cả hai Pod lúc đó chạy
+trên cùng worker. Kết quả cho biết workload có hai bản sao trong phạm vi
+một worker.
+
+\reportfigure{demo-04/nodes-service}{Hai node Ready, Calico 1/1 trên hai node, Deployment 2/2 và EndpointSlice}
+
+Hai phép thử kiểm tra hai đường truy cập. Trong Pod, truy vấn tên Service
+qua DNS \texttt{10.96.0.10} trả về \texttt{10.96.109.228}, sau đó HTTP
+qua tên \texttt{hello-nginx} trả \texttt{200 OK}. Trên
+\texttt{cloud-mgmt}, nhóm dùng \texttt{kubectl port-forward} cho Service,
+bind cổng \texttt{18081} trên \texttt{127.0.0.1} và truy cập trang Nginx.
+Trong quá trình triển khai, nhóm gặp lỗi BGP của Calico, lỗi DNS và lỗi khi chạy lệnh trong Pod lúc worker ở trạng thái NotReady. Phép thử sau đó xác nhận DNS và HTTP hoạt động. Hồ sơ chưa xác nhận thay đổi
+Security Group cụ thể nào đã khắc phục lỗi.
+
+\reportfigure{demo-04/dns-port-forward}{Tra cứu DNS, HTTP 200 và địa chỉ port-forward trên loopback}
+
+Nhóm xóa Pod có tên kết thúc bằng \texttt{fkz94}.
+Pod đuôi \texttt{nbngv} xuất hiện với IP \texttt{192.168.1.156}, hai
+replica trở lại trạng thái sẵn sàng và EndpointSlice cập nhật địa chỉ
+mới. Truy cập HTTP sau thao tác trả \texttt{200 OK}. Kết quả cho thấy ReplicaSet duy trì số bản sao mong muốn. Để đo thời gian gián đoạn, cần
+phát yêu cầu liên tục và ghi dấu thời gian trước, trong và sau thao tác.
+
+\reportfigure{demo-04/pod-thay-the}{Pod bị xóa, Pod thay thế xuất hiện, EndpointSlice đổi và HTTP trả 200}
+
+\section{OpenFaaS và Kafka}
+Các thành phần được kiểm tra gồm gateway và Prometheus trong namespace
+\texttt{openfaas}, hàm \texttt{process-event} trong \texttt{openfaas-fn},
+cùng Kafka, \texttt{event-consumer} và Grafana trong \texttt{nt533-events}.
+Các Deployment đều có một replica sẵn sàng.
+
+\reportfigure{demo-04/deployments}{Trạng thái triển khai các thành phần xử lý sự kiện}
+
+Trong phép thử trực tiếp, nhóm gửi HTTP POST với JSON có
+\texttt{event\_id} và \texttt{type=vm.created}. Hàm trả HTTP 200, trường
+\texttt{status=processed} và ghi cùng ID trong log. Yêu cầu thiếu
+\texttt{event\_id} trả HTTP 400. Hai kết quả kiểm tra nhánh nhận và từ
+chối dữ liệu của hàm.
+
+\reportfigure{demo-04/openfaas-http}{OpenFaaS trả HTTP 200 cho yêu cầu hợp lệ, HTTP 400 khi thiếu ID, và có log theo ID}
+
+Trong phép thử qua Kafka, producer gửi sự kiện mô phỏng \texttt{vm.created}
+vào topic \texttt{nt533.events}. Topic có một partition và replication
+factor bằng 1. Khi kiểm tra consumer group \texttt{nt533-openfaas},
+current offset và log-end offset đều bằng 5, lag bằng 0 ở partition 0.
+Phép lọc log theo ID chưa thực hiện được do môi trường thiếu \texttt{rg}. Bằng chứng hiện có
+xác nhận thao tác gửi và trạng thái offset. Để xác nhận một bản tin cụ thể
+được consumer chuyển đến hàm, cần lưu cùng \texttt{event\_id} trong log của
+cả consumer và \texttt{process-event}. Bản tin được tạo thủ công trong demo.
+
+\reportfigure{demo-04/kafka-producer}{Mô tả topic và dữ liệu JSON gửi từ producer}
+\reportfigure{demo-04/consumer-lag}{Consumer group có current offset 5, log-end offset 5 và lag 0 tại thời điểm truy vấn}
+
+\section{Giám sát bằng Prometheus và Grafana}
+Prometheus hiển thị các endpoint metrics ở trạng thái \texttt{up}. Phép
+đối chiếu \texttt{time()} cho thấy đồng hồ của Prometheus chậm khoảng
+15 giờ 22 phút so với \texttt{cloud-mgmt} khi đối chiếu. Trên Grafana,
+dashboard có panel \texttt{No data} ở một số thời điểm và có chuỗi dữ
+liệu ở đoạn sau. Khi tái lập phép thử, cần đồng bộ đồng hồ và cố định khung
+thời gian truy vấn trước khi tính tốc độ xử lý, tỷ lệ lỗi hoặc độ trễ.
+Kết quả xác nhận Prometheus thu được số liệu và Grafana hiển thị chuỗi thời gian.
+
+\reportfigure[.32\textheight]{demo-04/prometheus-gio}{Trạng thái endpoint metrics và so sánh đồng hồ UTC}
+\reportfigure[.30\textheight]{demo-04/grafana}{Dashboard Grafana hiển thị chuỗi thời gian}

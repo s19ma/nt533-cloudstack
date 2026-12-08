@@ -1,0 +1,15 @@
+*.aux
+*.log
+*.nav
+*.out
+*.synctex.gz
+*.snm
+*.toc
+*.xdv
+*.fls
+*.fdb_latexmk
+*.mp4
+*.pem
+*.key
+.env
+.env.*

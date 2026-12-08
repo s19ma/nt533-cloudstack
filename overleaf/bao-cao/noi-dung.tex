@@ -1,0 +1,1032 @@
+\frontchapter{TÓM TẮT}\label{tuxf3m-tux1eaft}
+
+Đồ án xây dựng một hạ tầng Private Cloud đa nút trên Apache CloudStack
+4.22.1.1 và VMware Workstation. Hệ thống gồm cloud-mgmt, kvm-01 và
+kvm-02 chạy Ubuntu 24.04, tổ chức theo Basic Zone NT533-Basic, Pod-01 và
+KVM-Cluster-01. Nhóm sử dụng MySQL 8.4 để lưu dữ liệu quản lý và NFS làm
+kho lưu trữ dùng chung.
+
+Nhóm cấp phát hai Guest Ubuntu và chuyển nt533-demo-a1 từ kvm-02 sang kvm-01 bằng Stop/Start. Trong kịch bản loại bỏ kvm-02, cả ba Instance chuyển từ kvm-02 sang kvm-01 theo trạng thái hiển thị trong CloudStack. Hai kịch bản có cấu hình ban đầu riêng.
+
+Kết quả xác nhận khả năng cấp phát domain và thay đổi Host thực thi bằng
+thao tác quản trị. Kịch bản loại bỏ Host cung cấp dữ liệu quan sát về vị
+trí Instance sau sự cố quản trị; đánh giá HA tự động và khả năng duy trì
+dịch vụ Guest được trình bày trong phần giới hạn.
+
+Phần thực nghiệm mở rộng khảo sát Kubernetes, Nginx, OpenFaaS, Kafka và giám sát. Nhóm xác nhận phân giải DNS, HTTP qua Service và khả năng tạo lại Pod. Bằng chứng Kafka gồm thao tác gửi và offset của consumer group. Kết quả giám sát ghi nhận chênh lệch đồng hồ cần xử lý trước khi đo hiệu năng.
+
+\paragraph{Video minh chứng.} \DriveFolderLink
+
+{\small
+\texttt{DEMO\_A.mp4} (cấp phát VM), \texttt{demo2.mp4} (đổi Host bằng Stop/Start),
+\texttt{demo3.mp4} (loại bỏ Host) và \texttt{demo4.mp4} (Kubernetes, xử lý sự kiện và giám sát).\par}
+
+\reportsubhead{MỞ ĐẦU}\label{mux1edf-ux111ux1ea7u}
+
+Nhóm lựa chọn Apache CloudStack để tìm hiểu cách điều phối tài nguyên
+tính toán, mạng và lưu trữ của nhiều nút trong một nền tảng IaaS. Thay
+vì thuê hạ tầng công cộng, nhóm triển khai ba máy Ubuntu trên một máy
+tính cá nhân, từ đó khảo sát cách Management Server điều phối hai KVM
+Host và cách VM sử dụng ổ đĩa dùng chung.
+
+\section*{Mục tiêu và phạm vi}\label{mux1ee5c-tiuxeau-vuxe0-phux1ea1m-vi}
+
+Đề tài tập trung vào cấp phát máy ảo Ubuntu, chuyển Host bằng Stop/Start
+và khảo sát xử lý tài nguyên khi loại bỏ Host. Nhóm dùng CloudStack UI, CloudMonkey và libvirt để đối chiếu trạng thái tài nguyên. Phần mở rộng kiểm tra Kubernetes, Nginx và luồng xử lý sự kiện.
+
+\chapter{CƠ SỞ LÝ THUYẾT}\label{chux1b0ux1a1ng-i.-cux1a1-sux1edf-luxfd-thuyux1ebft}
+
+\section{Hệ tính toán phân
+bố}\label{hux1ec7-tuxednh-touxe1n-phuxe2n-bux1ed1}
+
+Một hệ tính toán phân bố gồm nhiều nút phối hợp qua mạng để cung cấp tài
+nguyên hoặc dịch vụ chung. Trong mô hình này, cloud-mgmt nhận yêu cầu
+tạo VM và gửi tác vụ đến Agent của một trong hai KVM Host; các Host dùng
+chung kho NFS nhưng có tài nguyên CPU và RAM riêng.
+
+Ba nút của nhóm là các máy ảo trên cùng một máy vật lý. Vì vậy, mô hình
+thể hiện sự phân tách vai trò điều khiển và tính toán, song không có khả
+năng chịu lỗi ở cấp máy vật lý.
+
+\section{IaaS và Apache
+CloudStack}\label{iaas-vuxe0-apache-cloudstack}
+
+IaaS cung cấp máy ảo, mạng và lưu trữ theo nhu cầu. Apache CloudStack tổ
+chức các tài nguyên thành Zone, Pod, Cluster và Host. Nhóm sử dụng một
+Basic Zone với mạng Guest chia sẻ và hai Host KVM trong cùng Cluster
+{[}1--3{]}.
+
+Management Server nhận yêu cầu từ giao diện web hoặc API, lưu thông tin
+quản lý trong MySQL và điều phối CloudStack Agent. Agent sử dụng libvirt
+và QEMU/KVM để quản lý domain trên Host được chọn.
+
+\section{KVM, QEMU và libvirt}\label{kvm-qemu-vuxe0-libvirt}
+
+KVM tận dụng phần mở rộng ảo hóa phần cứng của CPU; QEMU cung cấp thiết
+bị ảo và libvirt cung cấp giao diện quản lý domain. KVM-01 được hệ điều
+hành nhận diện 4 CPU logic và hỗ trợ Intel VT-x. Nhóm bật nested
+virtualization trong VMware Workstation để triển khai các Guest VM bên
+trong hai Host {[}2{]}.
+
+\section{Lưu trữ NFS và cơ sở dữ liệu
+MySQL}\label{lux1b0u-trux1eef-nfs-vuxe0-cux1a1-sux1edf-dux1eef-liux1ec7u-mysql}
+
+Network File System (NFS) cho phép các máy chủ truy cập một không gian
+lưu trữ qua mạng. Trong đồ án, Primary Storage được cấu hình tại
+10.53.0.10:/export/primary để lưu các volume của Guest VM, còn Secondary
+Storage tại 10.53.0.10:/export/secondary phục vụ template, ISO và các dữ
+liệu lưu trữ thứ cấp. Việc hai KVM Host truy cập cùng Primary Storage là
+điều kiện quan trọng đối với kịch bản chuyển máy ảo và phục hồi sau lỗi.
+
+MySQL lưu dữ liệu quản trị của CloudStack, bao gồm các thông tin về hạ
+tầng và tài nguyên, nhưng không thay thế volume của máy ảo. Trong mô
+hình thí nghiệm, cloud-mgmt đồng thời đảm nhiệm Management Server, MySQL
+và NFS. Phương án này giúp tiết kiệm tài nguyên, tuy nhiên cũng tạo ra
+điểm lỗi tập trung: nếu cloud-mgmt ngừng hoạt động thì cả tầng quản lý
+và lưu trữ dùng chung có thể bị ảnh hưởng.
+
+\section{Mạng ảo và dịch vụ mạng
+CloudStack}\label{mux1ea1ng-ux1ea3o-vuxe0-dux1ecbch-vux1ee5-mux1ea1ng-cloudstack}
+
+Basic Zone sử dụng Shared Guest Network. Mạng defaultGuestNetwork của
+nhóm có CIDR 10.53.0.0/24, VLAN untagged và Network Offering
+DefaultSharedNetworkOfferingWithSGService. Virtual Router cung cấp DHCP,
+DNS và UserData; Security Group kiểm soát lưu lượng của Guest {[}5{]}.
+
+\section{Quản lý máy ảo, template và
+volume}\label{quux1ea3n-luxfd-muxe1y-ux1ea3o-template-vuxe0-volume}
+
+CloudStack quản lý VM thông qua Instance, Compute Offering, Disk
+Offering, Template và Volume. Hai Guest thông thường sử dụng Small
+Instance, còn máy ha-instances dùng HA Instance. Console Proxy và
+Secondary Storage VM hỗ trợ các dịch vụ hệ thống, khác với Guest VM do
+người dùng tạo {[}6{]}.
+
+\section{Tính sẵn sàng cao}\label{tuxednh-sux1eb5n-suxe0ng-cao}
+
+HA ở cấp VM hướng tới khởi động lại VM trên Host còn hoạt động sau khi
+xác định Host nguồn không thể tiếp tục chạy VM. Cơ chế này khác với live
+migration và không bảo toàn trạng thái bộ nhớ. Việc xác định an toàn
+Host nguồn (fencing) có ý nghĩa đặc biệt khi hai Host cùng sử dụng một
+volume NFS {[}8{]}.
+
+\chapter{THIẾT KẾ HỆ THỐNG}\label{chux1b0ux1a1ng-ii.-thiux1ebft-kux1ebf-hux1ec7-thux1ed1ng}
+
+\section{Phân tầng và tài
+nguyên}\label{phuxe2n-tux1ea7ng-vuxe0-tuxe0i-nguyuxean}
+
+Mô hình triển khai gồm ba máy Ubuntu 24.04 hoạt động trong VMware
+Workstation: cloud-mgmt (10.53.0.10) đảm nhiệm quản trị, MySQL và NFS;
+kvm-01 (10.53.0.11) và kvm-02 (10.53.0.12) đảm nhiệm tính toán bằng
+KVM/libvirt. Hai Host thuộc cùng Zone NT533-Basic, Pod-01 và Cluster
+KVM-Cluster-01. Kiến trúc tổng thể được thể hiện tại Hình 2.1.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2641}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2830}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4529}}@{}}
+\caption{Cấu hình máy ảo hạ tầng}\label{NTFinal49}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Máy}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CPU / RAM / đĩa
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Vai trò}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+cloud-mgmt & 4 vCPU / 6 GB / 100 GB (thiết kế) & Management, MySQL 8.4,
+NFS \\
+kvm-01 & 4 vCPU / 5,6 GiB RAM / 30 GiB & Ubuntu Desktop, nested KVM,
+libvirt, Agent; tài nguyên Guest \\
+kvm-02 & Tương đương kvm-01 (nhóm xác nhận) & Ubuntu Desktop, nested
+KVM, libvirt, Agent; tài nguyên Guest \\
+\end{longtable}
+}
+
+KVM-01 được Linux nhận diện 4 CPU logic, khoảng 5,6 GiB RAM và đĩa 30
+GiB. Cấu hình KVM-02 được nhóm khai báo tương đương; tài nguyên
+cloud-mgmt là mức cấp phát theo thiết kế. Dung lượng RAM Linux nhận diện
+có thể thấp hơn mức cấp phát trong VMware.
+
+\reportinplace{ha-tang/kien-truc}{Kiến trúc Private Cloud đa nút}
+
+\section{Mạng và địa
+chỉ}\label{mux1ea1ng-vuxe0-ux111ux1ecba-chux1ec9}
+
+Mô hình sử dụng VMnet8 ở chế độ NAT và VMnet2 ở chế độ Host-only. Trên
+cloud-mgmt, ens35 mang IP 10.53.0.10; trên hai KVM Host, ens35 là cổng
+thành viên của cloudbr0. VMnet2 sử dụng mạng 10.53.0.0/24, DHCP của
+VMware được tắt để không xung đột với dịch vụ DHCP của CloudStack.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2641}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2830}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4529}}@{}}
+\caption{Quy hoạch địa chỉ VMnet2}\label{NTFinal50}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đối tượng}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Địa chỉ}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Vai trò}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Windows adapter & 10.53.0.1 (quy hoạch) & Truy cập UI, SSH và HTTP trong
+lab \\
+cloud-mgmt & 10.53.0.10/24 & Management, NFS và Gateway Guest \\
+kvm-01 / kvm-02 & 10.53.0.11/24 và .12/24 & Đặt trên cloudbr0 \\
+\end{longtable}
+}
+
+\reportinplace{ha-tang/mang-ao}{Sơ đồ mạng VMnet2 và VMnet8}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.43\textheight,keepaspectratio]{images/ha-tang/vmnet2.png}
+\caption{\protect\phantomsection\label{NTFinal39}{}Cấu hình
+VMnet2 trên VMware}
+\end{figure}
+
+\section{Luồng cấp phát
+Guest}\label{luux1ed3ng-cux1ea5p-phuxe1t-guest}
+
+Khi chọn Zone, Template, Compute Offering và mạng Guest, Management
+Server lập tác vụ cấp phát, chọn Host và yêu cầu Agent khởi tạo domain
+QEMU/KVM. ROOT Volume nằm trên Primary Storage; NIC Guest kết nối qua
+cloudbr0.
+
+\section{Luồng mạng Guest và dịch vụ hệ
+thống}\label{luux1ed3ng-mux1ea1ng-guest-vuxe0-dux1ecbch-vux1ee5-hux1ec7-thux1ed1ng}
+
+Trong Basic Zone, Virtual Router cấp cấu hình mạng cho Guest theo
+Network Offering.
+
+\section{Luồng phục hồi khi mất
+compute}\label{luux1ed3ng-phux1ee5c-hux1ed3i-khi-mux1ea5t-compute}
+
+Khi Compute Host mất kết nối, CloudStack đánh giá trạng thái Host và
+điều kiện phục hồi VM. Cơ chế HA cần xác định Host nguồn đã ngừng sử
+dụng volume trước khi khởi động VM tại Host khác. Thao tác loại bỏ Host
+là một tác vụ quản trị riêng, không thay thế thử nghiệm mất nguồn.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2641}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2830}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4529}}@{}}
+\caption{Điểm quan sát}\label{NTFinal51}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Tương tác}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Công cụ}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Dữ liệu}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Management → Agent → libvirt & CloudStack Events, journalctl, virsh &
+Job, host, domain \\
+Compute → NFS & mount, findmnt, exportfs & NFS mount, đường dẫn
+Primary \\
+Windows → Guest & SSH, curl.exe & IP, mã HTTP và nội dung \\
+Router/Guest Network & cloudmonkey, ping, virsh, curl & Router state,
+DHCP, Guest IP và HTTP \\
+\end{longtable}
+}
+
+\chapter{TRIỂN KHAI HỆ THỐNG}\label{chux1b0ux1a1ng-iii.-triux1ec3n-khai-hux1ec7-thux1ed1ng}
+
+\section{VMware và Netplan}\label{vmware-vuxe0-netplan}
+
+Nhóm cấu hình hai card mạng trên mỗi máy Ubuntu. ens33 nhận địa chỉ DHCP
+từ VMnet8; ens35 kết nối VMnet2. Trên KVM-01, bridge cloudbr0 mang IP
+10.53.0.11/24, ens35 là cổng bridge. KVM-02 sử dụng 10.53.0.12/24 với mô
+hình tương đương.
+
+IP NAT của KVM-01 là 192.168.244.186. Nhóm
+dùng NetworkManager/Netplan để quản lý profile, kiểm tra bằng các lệnh
+sau.
+
+\begin{quote}
+ip -br addr
+
+ip route
+
+bridge link
+
+nmcli -f NAME,DEVICE,TYPE connection show -\/-active
+\end{quote}
+
+\textbf{Cấu hình bridge và kiểm tra địa chỉ trên KVM-01}
+
+Trong môi trường ảo hóa lồng nhau, mỗi KVM Host cần một đường quản trị
+và một đường kết nối mạng Guest. Địa chỉ IP của Host được đặt trên
+cloudbr0, không đặt trực tiếp trên ens35 khi giao diện này là cổng của
+bridge. Cách bố trí này cho phép các NIC ảo của Guest tham gia cùng mạng
+lớp 2 với hạ tầng, đồng thời giữ ens33 độc lập để sử dụng VMware NAT.
+
+Đoạn YAML dưới đây là cấu hình rút gọn theo kiến trúc của nhóm, trình
+bày dưới dạng tái lập để làm rõ quan hệ giữa hai card mạng và bridge.
+File Netplan do NetworkManager sinh ra trên máy thực tế còn chứa các
+thuộc tính nhận diện profile. KVM-02 sử dụng cùng mô hình với địa chỉ
+10.53.0.12/24 theo xác nhận của nhóm.
+
+\begin{quote}
+network:\\
+version: 2\\
+renderer: NetworkManager\\
+ethernets:\\
+ens33:\\
+dhcp4: true\\
+ens35:\\
+dhcp4: false\\
+bridges:\\
+cloudbr0:\\
+interfaces: {[}ens35{]}\\
+addresses: {[}10.53.0.11/24{]}\\
+parameters:\\
+stp: false\\
+forward-delay: 0
+\end{quote}
+
+Kết quả kiểm tra giao diện ghi nhận 10.53.0.11 trên cloudbr0 và
+192.168.244.186 trên ens33. Thuộc tính IPv4 được đặt trên profile bridge
+cloudbr0; profile cloudbr0-port chỉ quản lý cổng ens35.
+
+\section{Gateway và kho
+CloudStack}\label{gateway-vuxe0-kho-cloudstack}
+
+cloud-mgmt được thiết kế làm gateway cho Guest Network qua ens35 và
+ens33, sử dụng IPv4 forwarding và NAT masquerade. Khi kiểm tra kết nối, tuyến mặc định đi qua ens33 đến 192.168.244.2, nhưng yêu cầu ARP tới gateway không
+nhận phản hồi. Nguyên nhân gốc của sự cố kết nối chưa được xác định.
+
+Cấu hình tái lập gateway trên cloud-mgmt (mẫu theo thiết kế, không phải
+bản sao nguyên trạng firewall):
+
+sudo sysctl -w net.ipv4.ip\_forward=1\\
+sudo iptables -t nat -A POSTROUTING \textbackslash{}\\
+-s 10.53.0.0/24 -o ens33 -j MASQUERADE\\
+sudo iptables -A FORWARD -i ens35 -o ens33 \textbackslash{}\\
+-s 10.53.0.0/24 -j ACCEPT\\
+sudo iptables -A FORWARD -i ens33 -o ens35 \textbackslash{}\\
+-d 10.53.0.0/24 -m conntrack \textbackslash{}\\
+-\/-ctstate ESTABLISHED,RELATED -j ACCEPT
+
+Các lệnh kiểm tra định tuyến và NAT:
+
+\begin{quote}
+ip route get 8.8.8.8
+
+ip neigh show dev ens33
+
+sysctl net.ipv4.ip\_forward
+
+sudo iptables -t nat -S POSTROUTING
+
+sudo iptables -S FORWARD
+\end{quote}
+
+Nhóm sử dụng kho gói CloudStack nhánh 4.22 trên Ubuntu Noble. Phiên bản
+4.22.1.1 được ghi nhận trong API Host và System VM. Tài liệu CloudStack
+4.22.1.0 xác nhận Ubuntu 24.04, Java 17 và MySQL 8.4 thuộc các yêu cầu
+phần mềm được hỗ trợ {[}1{]}.
+
+\textbf{Phân tích sự cố kết nối Internet của máy quản lý}
+
+Trong quá trình vận hành, cloud-mgmt có hai đường mặc định, một qua mạng
+Host-only và một qua VMware NAT. Nhóm loại bỏ tuyến mặc định qua
+10.53.0.1 để đường Internet sử dụng ens33. Bảng định tuyến sau khi chỉnh
+sửa có một tuyến mặc định qua 192.168.244.2; mạng 10.53.0.0/24 vẫn kết
+nối trực tiếp qua ens35.
+
+Kết quả ping tới 192.168.244.2 trả Destination Host Unreachable, đồng
+thời bảng neighbor hiển thị INCOMPLETE. Dù ens33 đã có địa chỉ DHCP
+192.168.244.185, máy quản lý chưa nhận được phản hồi ARP từ gateway. Vì
+vậy, vấn đề nằm ở khả năng tiếp cận gateway NAT, không phải chỉ ở phân
+giải DNS.
+
+\begin{quote}
+\$ ip route get 8.8.8.8\\
+8.8.8.8 via 192.168.244.2 dev ens33\\
+\$ ip neigh show dev ens33\\
+192.168.244.2 INCOMPLETE
+\end{quote}
+
+Kết quả định tuyến và ARP thu hẹp phạm vi chẩn đoán đến kết nối giữa
+ens33 và gateway NAT. Các thành phần cần kiểm tra gồm dịch vụ VMware
+NAT, adapter VMnet8, gateway và kết nối lớp 2. Việc đổi DNS không xử lý
+được tình trạng ARP chưa hoàn tất.
+
+\section{MySQL và Management}\label{mysql-vuxe0-management}
+
+Nhóm cài MySQL Community Server 8.4 trên cloud-mgmt thông qua kho APT
+của Oracle {[}4{]} và cài CloudStack Management. Cơ sở dữ liệu lưu thông
+tin Zone, Host, Instance và Storage; thông tin xác thực không được đưa
+vào báo cáo.
+
+CloudStack Management và MySQL đều hoạt động. Dịch vụ Management sử dụng Java heap tối đa 2 GB.
+
+Các lệnh kiểm tra dịch vụ và cổng quản trị:
+
+\begin{quote}
+systemctl status cloudstack-management -\/-no-pager
+
+systemctl status mysql -\/-no-pager
+
+sudo ss -lntp \textbar{} grep -E ":8080\textbar:8250"
+\end{quote}
+
+Giao diện quản trị được truy cập tại http://10.53.0.10:8080/client. Hình
+3.1 ghi lại màn hình đăng nhập; Hình 3.3 ghi nhận giao diện quản trị sau
+khi đăng nhập.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.43\textheight,keepaspectratio]{images/ha-tang/dang-nhap.png}
+\caption{\protect\phantomsection\label{NTFinal40}{}Giao diện
+đăng nhập CloudStack}
+\end{figure}
+
+\subsection{Quy trình cài đặt lại trên môi trường
+mới}\label{quy-truxecnh-cuxe0i-ux111ux1eb7t-lux1ea1i-truxean-muxf4i-trux1b0ux1eddng-mux1edbi}
+
+Các lệnh dưới đây minh họa việc chuẩn bị Java và kho gói CloudStack cho
+Ubuntu 24.04. Việc cài đặt lại cơ sở dữ liệu chỉ thực hiện trên hệ thống
+mới, không chạy bootstrap trên cơ sở dữ liệu đang vận hành. Phiên bản
+gói cần được kiểm tra trước khi cài đặt.
+
+sudo apt update\\
+sudo apt install -y openjdk-17-jre-headless \textbackslash{}\\
+ca-certificates curl gnupg\\
+curl -fsSL https://download.cloudstack.org/release.asc
+\textbackslash{}\\
+-o /tmp/cloudstack.asc\\
+gpg -\/-show-keys -\/-with-fingerprint /tmp/cloudstack.asc\\
+apt-cache policy cloudstack-management cloudstack-agent
+
+\textbf{Các thành phần phần mềm và kiểm tra dịch vụ}
+
+Quy trình cài đặt được tổ chức theo hai nhóm gói: Management Server trên
+cloud-mgmt và Agent trên hai KVM Host. Nhóm sử dụng kho CloudStack nhánh
+4.22 dành cho Ubuntu Noble. Các lệnh dưới đây thể hiện cách kiểm tra và
+tái lập gói phần mềm.
+
+\begin{quote}
+\# Kiem tra goi da cai va phien ban\\
+dpkg-query -W cloudstack-management\\
+dpkg-query -W mysql-community-server\\
+java -version\\
+apt-cache policy cloudstack-management\\
+\# Kiem tra dich vu quan ly\\
+systemctl is-active cloudstack-management\\
+systemctl is-active mysql\\
+sudo ss -lntp \textbar{} grep -E ":8080\textbar:8250"
+\end{quote}
+
+Management Server sử dụng Java và MySQL để duy trì thông tin tài nguyên.
+Cổng 8080 phục vụ web/API, cổng 8250 phục vụ kết nối Agent. Tại thời
+điểm kiểm tra, MySQL báo Server is operational và Management có tham số
+-Xmx2G. Trạng thái Host được theo dõi riêng qua API.
+
+\section{NFS và KVM}\label{nfs-vuxe0-kvm}
+
+cloud-mgmt cung cấp ba NFS export: /export/primary và /export/backup cho
+10.53.0.11, 10.53.0.12; /export/secondary cho mạng 10.53.0.0/24. Kết quả
+exportfs ghi nhận các tùy chọn rw, sync, no\_subtree\_check và
+no\_root\_squash.
+
+Primary Storage có trạng thái Up theo API, dung lượng 105.356.722.176
+byte (khoảng 98,1 GiB), đã sử dụng 19.940.769.792 byte (khoảng 18,6
+GiB). Secondary Storage được đăng ký tại
+nfs://10.53.0.10/export/secondary. /export/backup là export bổ sung; báo
+cáo chưa ghi nhận một tác vụ sao lưu thực tế.
+
+Hai Host sử dụng KVM, QEMU, libvirt và CloudStack Agent. Bản xuất của
+KVM-01 ghi nhận mount Primary Storage qua NFS 4.2. Nhóm sử dụng các lệnh
+đọc sau để kiểm tra NFS, domain và Agent:
+
+\begin{quote}
+sudo exportfs -v \# cloud-mgmt
+
+findmnt -t nfs,nfs4
+
+sudo virsh -c qemu:///system list -\/-all
+
+systemctl status cloudstack-agent -\/-no-pager
+\end{quote}
+
+Việc hai Host sử dụng cùng Primary Storage cho phép VM được khởi động
+trên Host khác mà không phải sao chép thủ công volume. Kết quả thử
+chuyển Host được trình bày ở Chương IV.
+
+Các gói nền tảng được sử dụng ở hai nhóm máy khác nhau. Management cung
+cấp NFS; các nút tính toán cài KVM, libvirt và NFS client. Ví dụ chuẩn
+bị gói trên hệ thống mới:
+
+\# cloud-mgmt\\
+sudo apt install -y nfs-kernel-server\\
+\# kvm-01 va kvm-02\\
+sudo apt install -y qemu-kvm libvirt-daemon-system \textbackslash{}\\
+libvirt-clients nfs-common\\
+sudo apt install -y cloudstack-agent
+
+\textbf{Cấu hình NFS và kiểm tra trên nút tính toán}
+
+Quyền truy cập Primary Storage và thư mục backup giới hạn cho hai IP KVM
+Host, còn Secondary Storage phục vụ toàn mạng lab. Cấu hình export rút
+gọn như sau:
+
+\begin{quote}\small
+/export/primary
+10.53.0.11(rw,sync,no\_subtree\_check,no\_root\_squash)\\
+/export/primary
+10.53.0.12(rw,sync,no\_subtree\_check,no\_root\_squash)\\
+/export/backup 10.53.0.11(rw,sync,no\_subtree\_check,no\_root\_squash)\\
+/export/backup 10.53.0.12(rw,sync,no\_subtree\_check,no\_root\_squash)\\
+/export/secondary
+10.53.0.0/24(rw,sync,no\_subtree\_check,no\_root\_squash)
+\end{quote}
+
+Tùy chọn sync yêu cầu máy chủ xác nhận ghi theo cơ chế đồng bộ, rw cho
+phép đọc và ghi, còn no\_root\_squash giữ quyền root từ phía client.
+Thiết lập cuối chỉ phù hợp trong mạng lab tin cậy, bởi root trên máy
+client có quyền mạnh đối với dữ liệu được export. Nhóm không mở các
+export này trực tiếp ra mạng Internet.
+
+\textbf{Kiểm tra Agent, libvirt và các mount đang hoạt động}
+
+CloudStack Agent tiếp nhận tác vụ từ Management Server và điều phối
+libvirt. Việc kiểm tra ở tầng Host có ý nghĩa vì API có thể giữ trạng
+thái quản trị cũ khi Agent mất liên lạc. Khi thu thập cấu hình, lệnh df
+-h có thể chờ nếu mount NFS không phản hồi; để kiểm tra đĩa cục bộ, có
+thể dùng df -h -l và xem danh sách mount bằng findmnt.
+
+\begin{quote}
+dpkg-query -W cloudstack-agent\\
+systemctl is-active cloudstack-agent\\
+sudo virsh -c qemu:///system list -\/-all\\
+sudo virsh -c qemu:///system pool-list -\/-all\\
+findmnt -t nfs,nfs4\\
+df -h -l\\
+lsblk
+\end{quote}
+
+Các câu lệnh trên chỉ đọc trạng thái, không thay đổi domain hay volume
+do CloudStack quản lý. Bản xuất NFS của KVM-01 ghi nhận giao thức NFS
+4.2; kết quả API Storage ghi nhận Primary Storage ở trạng thái Up. Đây
+là các quan sát tại thời điểm thu thập, không phải phép đo thông lượng
+lưu trữ.
+
+\section{Tạo Basic Zone}\label{tux1ea1o-basic-zone}
+
+Nhóm tạo Basic Zone NT533-Basic, Pod-01 và KVM-Cluster-01. Dải IP quản
+lý của Pod là 10.53.0.30--10.53.0.49, subnet mask 255.255.255.0, gateway
+10.53.0.10. Dải Guest theo quy hoạch là 10.53.0.60--10.53.0.89; API xác
+nhận các IP đã cấp nhưng chưa xác nhận hai đầu dải. Zone bật Security
+Group, DHCP qua Virtual Router và DNS 1.1.1.1.
+
+Trong quá trình Add Host, nhóm gặp Error 530 liên quan đến sudo không
+tương tác khi thiết lập keystore. Sau khi điều chỉnh quyền tệp sudoers
+thành 0440 và quyền thực thi script CloudStack, hai Host được thêm vào
+Cluster.
+
+Cluster sử dụng KVM, tỷ lệ CPU và RAM overcommit đều là 1.0. Primary
+Storage có phạm vi Cluster và Secondary Storage có phạm vi Zone. Cả hai Host tham gia cấp phát Guest. Sau kịch bản loại bỏ Host, danh sách Host chỉ còn kvm-01.
+
+\reportfigure{ha-tang/zone-pod}{Zone, Pod, Cluster và các System VM}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.43\textheight,keepaspectratio]{images/ha-tang/dashboard.png}
+\caption{\protect\phantomsection\label{NTFinal42}{}Tổng quan
+tài nguyên CloudStack}
+\end{figure}
+
+\section{Đăng ký template và cấp phát
+Guest}\label{ux111ux103ng-kuxfd-template-vuxe0-cux1ea5p-phuxe1t-guest}
+
+Nhóm đăng ký template Ubuntu-24.04-KVM từ Ubuntu Cloud Image, định dạng
+QCOW2, hệ điều hành Ubuntu 24.04 LTS. Template có dung lượng logic 3,5
+GiB, dung lượng tệp khoảng 592,5 MiB; API ghi nhận isready=true và
+Download Complete tại cả Primary và Secondary Storage.
+
+Nguồn template:
+\url{https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-amd64.img}
+
+Nhóm cấp phát ba Instance gồm nt533-demo-a1, nt533-demo-a2 và ha-instances. Mỗi
+VM có 1 vCPU, 512 MB RAM, gateway 10.53.0.10; IP lần lượt là 10.53.0.76,
+10.53.0.77 và 10.53.0.73.
+
+\subsection{Kiểm tra Guest ở lần thử tiếp
+theo}\label{kiux1ec3m-tra-guest-ux1edf-lux1ea7n-thux1eed-tiux1ebfp-theo}
+
+Sau khi đăng nhập Guest bằng phương thức xác thực đã cấu hình, có thể
+dùng các lệnh đọc trạng thái mạng dưới đây. Đây là quy trình kiểm tra đề
+xuất, không phải kết quả đã đo trong KB01.
+
+\# Trong Guest\\
+ip -br addr\\
+ip route\\
+ping -c 4 10.53.0.10\\
+\# Tu may kiem thu, neu Guest da cai web server\\
+curl -I -\/-connect-timeout 5 http://10.53.0.76/
+
+Nhóm kiểm tra Instance bằng CloudMonkey và domain libvirt. Để kiểm tra
+hệ điều hành Guest ở lần thử tiếp theo, nhóm có thể cấu hình SSH public
+key qua cơ chế phù hợp của template hoặc cloud-init, sau đó kiểm tra
+SSH, ping và HTTP. Ubuntu cloud image không mặc định cung cấp mật khẩu
+đăng nhập.
+
+\section{Giám sát, quản trị VM và tài
+nguyên}\label{giuxe1m-suxe1t-quux1ea3n-trux1ecb-vm-vuxe0-tuxe0i-nguyuxean}
+
+Nhóm sử dụng CloudStack UI và CloudMonkey để quan sát trạng thái tài
+nguyên {[}7{]}. Dữ liệu truy vấn gồm Zone, Pod, Cluster, Host,
+Instance, Network, Router, System VM, Template, các Offering và Global
+Settings. Các lệnh dưới đây được dùng để xuất hoặc kiểm tra trạng thái
+hệ thống:
+
+\begin{quote}
+cloudmonkey list virtualmachines listall=true
+
+cloudmonkey list hosts type=Routing
+
+cloudmonkey list storagepools
+
+cloudmonkey list systemvms listall=true
+
+sudo virsh -c qemu:///system list -\/-all
+\end{quote}
+
+Kết quả virsh ghi nhận sáu domain Running trên KVM-01: r-4-VM, v-1-VM,
+s-2-VM, i-2-3-VM, i-2-5-VM và i-2-8-VM. Kết quả libvirt bổ sung cho trạng thái quản trị trong API.
+
+\textbf{Thu thập dữ liệu cấu hình bằng CloudMonkey}
+
+Để lưu lại cấu hình triển khai phục vụ nghiệm thu, nhóm sử dụng
+CloudMonkey xuất các đối tượng hạ tầng thành JSON. Nhóm phân chia dữ
+liệu theo Zone, Pod, Cluster, Host, mạng, máy ảo, template, storage và
+các offering. Mỗi file biểu diễn một ảnh chụp trạng thái quản trị tại
+thời điểm truy vấn, do đó phù hợp để đối chiếu thông tin định danh và
+cấu hình, nhưng không thay thế nhật ký sự kiện.
+
+\begin{quote}
+mkdir -p \textasciitilde/NT533-SourceCode/cloudstack-api\\
+cd \textasciitilde/NT533-SourceCode/cloudstack-api\\
+cloudmonkey list zones \textgreater{} zones.json\\
+cloudmonkey list pods \textgreater{} pods.json\\
+cloudmonkey list clusters \textgreater{} clusters.json\\
+cloudmonkey list hosts type=Routing \textgreater{} hosts.json\\
+cloudmonkey list virtualmachines listall=true \textgreater{}
+instances.json\\
+cloudmonkey list serviceofferings \textgreater{}
+compute-offerings.json\\
+cloudmonkey list storagepools \textgreater{} primary-storage.json\\
+cloudmonkey list imagestores \textgreater{} secondary-storage.json
+\end{quote}
+
+Dữ liệu cấu hình gồm 15 tệp JSON, bên cạnh các file trạng thái
+Management, MySQL và NFS. Khi đóng gói cấu hình, nhóm tách các tệp chứa
+khóa riêng, keystore và thông tin xác thực khỏi tài liệu chia sẻ. Bộ dữ
+liệu cho phép truy vết tên tài nguyên, UUID và quan hệ giữa các đối
+tượng trong CloudStack mà không cần công bố bí mật của hệ thống.
+
+\chapter{KIỂM THỬ VÀ TRÌNH DIỄN}\label{chux1b0ux1a1ng-iv.-kiux1ec3m-thux1eed-vuxe0-truxecnh-diux1ec5n}
+
+\section{Phạm vi và phương pháp đánh
+giá}\label{phux1ea1m-vi-vuxe0-phux1b0ux1a1ng-phuxe1p-ux111uxe1nh-giuxe1}
+
+Nhóm thực hiện ba kịch bản IaaS: cấp phát Guest, chuyển Host thực thi bằng
+Stop/Start và khảo sát xử lý tài nguyên sau loại bỏ Host. Nhóm đối chiếu trạng thái Instance, tên domain, địa chỉ IP Guest và Host thực thi qua CloudStack và libvirt.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3334}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Ba kịch bản và tiêu chí kiểm thử}\label{NTFinal52}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Kịch bản
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mục tiêu
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tiêu chí đánh giá
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+KB01 -- Cấp phát VM & CloudStack tạo Ubuntu Guest từ template và chọn
+KVM Host. & Instance Running, domain libvirt, Host/IP \\
+KB02 -- Stop/Start & Dừng và khởi động VM trên Host khác & Cùng
+Instance, Host đích và domain chạy \\
+KB03 -- Loại bỏ Host & Quan sát tài nguyên sau Force Remove Host & Host
+từng VM trước--sau; cấu hình HA \\
+\end{longtable}
+}
+
+\section{Kịch bản 1 -- Cấp phát máy ảo
+Ubuntu}\label{kux1ecbch-bux1ea3n-1-cux1ea5p-phuxe1t-muxe1y-ux1ea3o-ubuntu}
+
+Kịch bản 1 sử dụng Ubuntu-24.04-KVM, Small Instance (1 vCPU, 500 MHz,
+512 MB RAM) và Shared Guest Network. Nhóm chọn
+template, đặt tên Instance và gửi yêu cầu Launch Instance.
+
+Sau khi cấp phát, CloudStack hiển thị nt533-demo-a1 (i-2-3-VM,
+10.53.0.76) Running trên kvm-02 và nt533-demo-a2 (i-2-5-VM, 10.53.0.77)
+Running trên kvm-01. Nhóm dùng virsh để kiểm tra domain tại hai Host.
+
+\begin{quote}
+cloudmonkey list virtualmachines listall=true
+
+cloudmonkey list hosts type=Routing
+
+cloudmonkey list routers listall=true
+
+cloudmonkey list storagepools
+
+sudo virsh -c qemu:///system list -\/-all
+\end{quote}
+
+Kết quả cấp phát được ghi nhận qua danh sách Instance và domain libvirt.
+Hai VM sử dụng cùng template Ubuntu QCOW2, Compute Offering Small
+Instance và Primary Storage NFS. Thông tin UUID và IP được trình bày
+trong Bảng 4.2.
+
+Kịch bản đạt tiêu chí cấp phát ở tầng IaaS: CloudStack ghi nhận Instance
+Running và libvirt có domain tương ứng.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2501}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2499}}@{}}
+\caption{\protect\phantomsection\label{NTFinal53}{}Thông tin
+Guest VM từ CloudMonkey}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Instance / domain
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+UUID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Guest IP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+HA
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Instance / domain
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+UUID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Guest IP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+HA
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\begin{minipage}[t]{\linewidth}\raggedright
+nt533-demo-a1\\
+i-2-3-VM\strut
+\end{minipage} & 928da724-dd8b-4e50-96e7-92def0ce39bf & 10.53.0.76 &
+Tắt \\
+\begin{minipage}[t]{\linewidth}\raggedright
+nt533-demo-a2\\
+i-2-5-VM\strut
+\end{minipage} & 7f24e50c-5e04-4324-b4bd-d44d9af0488d & 10.53.0.77 &
+Tắt \\
+\begin{minipage}[t]{\linewidth}\raggedright
+ha-instances\\
+i-2-8-VM\strut
+\end{minipage} & 817b683e-f9c1-4145-bacc-59b54c78e120 & 10.53.0.73 &
+Bật \\
+\end{longtable}
+
+\reportfigure{demo-01/cau-hinh}{Chọn cấu hình và template cấp phát}
+\reportfigure{demo-01/running}{Hai Instance xuất hiện trong danh sách}
+\reportfigure{demo-01/libvirt}{Đối chiếu domain trên KVM bằng libvirt}
+
+\textbf{Đối chiếu thông tin định danh sau khi cấp phát}
+
+Kết quả truy vấn Instance xác định rõ hai Guest dùng cùng template
+Ubuntu-24.04-KVM và cùng Compute Offering Small Instance. Việc tách tên
+hiển thị, UUID và tên domain giúp liên kết thông tin của CloudStack với
+libvirt. Ví dụ, nt533-demo-a1 được định danh bằng UUID
+928da724-dd8b-4e50-96e7-92def0ce39bf và domain i-2-3-VM. UUID này không
+phụ thuộc vào Host được chọn để chạy VM.
+
+\begin{quote}
+cloudmonkey list virtualmachines \textbackslash{}\\
+id=928da724-dd8b-4e50-96e7-92def0ce39bf\\
+cloudmonkey list templates templatefilter=all\\
+sudo virsh -c qemu:///system dominfo i-2-3-VM
+\end{quote}
+
+Các truy vấn trên hỗ trợ kiểm tra định danh và trạng thái domain khi tái
+lập kịch bản. Kiểm tra dịch vụ bên trong Guest là bước đánh giá riêng.
+
+\section{Kịch bản 2 -- Đổi Host bằng Stop/Start}\label{kux1ecbch-bux1ea3n-2-chuyux1ec3n-host-thux1ef1c-thi-bux1eb1ng-stopstart}
+
+Kịch bản 2 sử dụng nt533-demo-a1 (i-2-3-VM, 10.53.0.76). Trước thao tác, VM đang Running trên kvm-02, trong khi nt533-demo-a2 chạy
+trên kvm-01.
+
+Nhóm chọn Stop Instance, chờ VM chuyển sang Stopped, rồi chọn Start
+Instance trên kvm-01 và tắt Consider Last Host. Thao tác này thay đổi
+Host thực thi bằng dừng và khởi động lại; nhóm không sử dụng chức năng
+Migrate.
+
+\begin{quote}
+cloudmonkey list virtualmachines listall=true
+
+cloudmonkey list hosts type=Routing
+
+cloudmonkey list storagepools
+\end{quote}
+
+Sau khi khởi động lại, danh sách Instance hiển thị nt533-demo-a1 Running
+trên kvm-01, vẫn giữ tên domain i-2-3-VM và IP 10.53.0.76. Kết quả virsh trên kvm-01 xác nhận domain đang chạy.
+
+Kết quả đạt yêu cầu thay đổi Host thực thi của Instance. Do VM được dừng
+trước khi Start, quá trình này làm gián đoạn hoạt động của Guest.
+
+\textbf{Phân tích chuyển Host và điều kiện lưu trữ}
+
+Trong kịch bản thứ hai, VM nt533-demo-a1 được dừng trên Host nguồn rồi
+khởi động trên kvm-01. Vì ROOT Volume nằm trên Primary Storage dùng
+chung, vị trí thực thi của domain có thể thay đổi mà không yêu cầu người
+quản trị sao chép tệp đĩa giữa hai máy Ubuntu. CloudStack duy trì thông
+tin Instance và NIC, do đó địa chỉ 10.53.0.76 vẫn được ghi nhận sau khi
+chuyển Host.
+
+Live Migration chuyển trạng thái thực thi của VM đang chạy sang Host
+đích; cần tương thích CPU, kết nối giữa Host và lưu trữ. Trong thử
+nghiệm Stop/Start, trạng thái bộ nhớ của tiến trình Guest không được duy
+trì. NFS dùng chung hỗ trợ việc tái sử dụng volume trên Host đích.
+
+\begin{quote}
+\# Kiem tra domain tren Host nguon va Host dich\\
+sudo virsh -c qemu:///system list -\/-all\\
+sudo virsh -c qemu:///system domstate i-2-3-VM\\
+\# Kiem tra Instance theo UUID\\
+cloudmonkey list virtualmachines \textbackslash{}\\
+id=928da724-dd8b-4e50-96e7-92def0ce39bf
+\end{quote}
+
+Thử nghiệm Live Migration với ping liên tục và log tác vụ là hướng kiểm
+tra tiếp theo.
+
+\reportfigure{demo-02/host-nguon}{Danh sách Instance ở đầu lần thử}
+\reportfigure[.32\textheight]{demo-02/stopped}{Instance ở trạng thái Stopped}
+\reportfigure[.32\textheight]{demo-02/start-host-dich}{Hộp thoại Start Instance và lựa chọn Host}
+\reportfigure{demo-02/running-host-dich}{Danh sách Instance sau khi khởi động trên Host đích}
+\reportfigure{demo-02/libvirt}{Đối chiếu domain bằng libvirt trên Host đích}
+
+\section{Kịch bản 3 -- Khảo sát phục hồi khi loại bỏ
+Host}\label{kux1ecbch-bux1ea3n-3-khux1ea3o-suxe1t-phux1ee5c-hux1ed3i-khi-loux1ea1i-bux1ecf-host}
+
+Nhóm tạo Compute Offering HA Instance với offerha=true, 1 vCPU, 500 MHz,
+512 MB RAM và shared storage. VM ha-instances (i-2-8-VM, 10.53.0.73) có
+haenable=true; hai VM Small Instance có haenable=false. Kịch bản khảo
+sát tác động của thao tác quản trị loại bỏ Host.
+
+Trước thao tác, CloudStack hiển thị cả ba Instance nt533-demo-a1, nt533-demo-a2 và ha-instances ở trạng thái Running trên kvm-02. Đây là kịch bản riêng với cấu hình ban đầu khác KB02. Sau thao tác quản trị, CloudStack thông báo đã loại bỏ kvm-02.
+
+\begin{quote}
+cloudmonkey list hosts type=Routing
+\end{quote}
+
+Sau khi loại bỏ Host, CloudStack hiển thị cả ba Instance Running trên kvm-01 và giữ nguyên tên domain và IP. Kết quả virsh cũng xác nhận ba domain có mặt trên kvm-01. Cơ chế khởi động lại của từng VM chưa được xác định.
+
+\begin{quote}
+cloudmonkey list virtualmachines listall=true
+
+cloudmonkey list hosts type=Routing
+\end{quote}
+
+Tại thời điểm xuất dữ liệu, force.ha=true. Host HA của kvm-01 có trạng
+thái Ineligible, OOBM disabled và danh sách Host chỉ còn kvm-01. Theo
+tài liệu CloudStack {[}9{]}, Host HA yêu cầu OOBM trên các Host tham
+gia. Các tham số kvm.ha.* thuộc cơ chế kiểm tra và phục hồi Host, không
+được dùng để tính thời gian HA VM của lần thử này.
+
+\reportfigure{ha-tang/luong-kiem-tra}{Quy trình kiểm tra máy ảo và HTTP}
+
+\reportfigure{demo-03/host-bao-cao}{Host và VM trước--sau khi loại bỏ Host}
+
+\reportfigure[.27\textheight]{demo-03/force-ha-bao-cao}{Thiết lập force.ha trong CloudStack}
+
+\textbf{Phân tích điều kiện HA trong lần thử nghiệm}
+
+HA Instance là Compute Offering dành riêng cho ha-instances. Hai VM
+nt533-demo-a1 và nt533-demo-a2 dùng Small Instance. force.ha là chính
+sách toàn cục, còn offerha và haenable mô tả khả năng HA ở Offering và
+VM. Host HA là cơ chế quản lý tình trạng Host, có yêu cầu OOBM riêng
+{[}9{]}.
+
+Khi kiểm tra trạng thái Host HA, kvm-01 ở Alert, hostha.haenable=true nhưng
+hastate=Ineligible và OOBM disabled. Agent của Console Proxy và Secondary Storage VM ở trạng thái Disconnected. Các kết quả này phản ánh tình trạng quản
+trị tại thời điểm xuất, không xác lập nguyên nhân của sự cố.
+
+\begin{quote}
+cloudmonkey list configurations name=force.ha\\
+cloudmonkey list serviceofferings name="HA Instance"\\
+cloudmonkey list virtualmachines \textbackslash{}\\
+id=817b683e-f9c1-4145-bacc-59b54c78e120\\
+cloudmonkey list hosts type=Routing\\
+cloudmonkey list systemvms listall=true
+\end{quote}
+
+Các giá trị activity check interval 60 giây, max attempts 10 và recover
+wait period 600 giây là tham số cấu hình Host HA, không phải thời gian
+phục hồi đo được. Trạng thái Ineligible chưa cho phép xác nhận Host HA đã hoàn tất. Force Remove là thao tác quản
+trị; phép thử HA tự động cần mô phỏng mất nguồn riêng và đo thời gian từ
+sự cố đến khi Guest phục hồi.
+
+\reportfigure{demo-03/truoc-loai-bo}{Danh sách Instance trước khi loại bỏ Host}
+\reportfigure[.25\textheight]{demo-03/force-ha}{Cấu hình force.ha trong lần thử}
+\reportfigure{demo-03/thong-bao-force-remove}{Thông báo Remove Host và danh sách chỉ còn kvm-01}
+\reportfigure{demo-03/sau-loai-bo}{Danh sách Instance cuối lần thử}
+
+\section{Tổng hợp kết quả thực
+nghiệm}\label{tux1ed5ng-hux1ee3p-kux1ebft-quux1ea3-thux1ef1c-nghiux1ec7m}
+
+Bảng 4.3 tổng hợp kết quả của ba kịch bản IaaS. Tiêu
+chí được giới hạn ở trạng thái tài nguyên, domain và vị trí Host; phần
+giới hạn dịch vụ được trình bày ở mục~\ref{sec:gioi-han}.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3334}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Tổng hợp kết quả ba kịch bản}\label{NTFinal54}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Kịch bản
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kết quả quan sát
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Đánh giá
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Kịch bản
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kết quả quan sát
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Đánh giá
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+KB01 -- Cấp phát VM & Hai VM Ubuntu Running, IP .76 và .77; virsh ghi
+nhận domain. & Đạt tiêu chí cấp phát IaaS \\
+KB02 -- Stop/Start & i-2-3-VM từ kvm-02 sang kvm-01, IP .76 giữ nguyên.
+& Đạt thay đổi Host thực thi \\
+KB03 -- Loại bỏ Host & Cả ba Instance hiển thị trên kvm-02 trước thao tác và trên kvm-01 sau thao tác. & CloudStack hiển thị Host thực thi mới, cơ chế phục hồi từng VM chưa xác định. \\
+\end{longtable}
+}
+
+\input{demo4.tex}
+
+\chapter{KẾT LUẬN}\label{chux1b0ux1a1ng-v.-kux1ebft-luux1eadn}
+
+\section{Kết quả triển khai và thực
+nghiệm}\label{kux1ebft-quux1ea3-triux1ec3n-khai-vuxe0-thux1ef1c-nghiux1ec7m}
+
+Nhóm đã triển khai CloudStack 4.22.1.1 với Management Server, hai KVM
+Host, mạng Guest chia sẻ và NFS. Hai Guest Ubuntu được cấp phát;
+nt533-demo-a1 được chuyển từ kvm-02 sang kvm-01 bằng Stop/Start. Sau khi loại bỏ kvm-02, CloudStack hiển thị cả ba Instance trên kvm-01.
+
+Ở phần mở rộng, nhóm xác nhận Nginx hoạt động qua DNS nội cụm và port-forward, đồng thời quan sát Deployment tạo lại Pod sau khi xóa. Nhóm kiểm tra hai mã HTTP của OpenFaaS và ghi nhận Kafka consumer lag bằng 0 tại một thời điểm. Phần giám sát cho thấy cần đồng bộ thời gian trước khi dùng dashboard để đo hiệu năng.
+
+Qua thực nghiệm, nhóm ghi nhận vai trò điều phối của Management Server,
+sự phụ thuộc của cấp phát vào Virtual Router và lợi ích của NFS dùng
+chung khi thay đổi Host thực thi.
+
+\section{Giới hạn và hướng phát
+triển}\label{sec:gioi-han}
+
+Mô hình ảo hóa lồng nhau trên một máy vật lý và việc đặt Management,
+MySQL, NFS chung trên cloud-mgmt tạo điểm lỗi tập trung. Host HA chưa đủ
+điều kiện OOBM; KB03 là khảo sát Force Remove, chưa xác nhận HA tự động
+khi mất nguồn. KB02 là Stop/Start, chưa đo Live Migration. KB01 chưa
+kiểm tra SSH, ping hoặc HTTP bên trong Guest. Cấu hình phần cứng KVM-02
+chưa có kết quả đo độc lập.
+
+Hướng phát triển gồm tách Management và Storage, bổ sung Host vật lý và
+OOBM, kiểm tra Guest bằng SSH key/cloud-init, thử Live Migration với
+ping liên tục, và thực nghiệm mất nguồn có kiểm soát để đo thời gian
+phát hiện, khởi động lại và phục hồi dịch vụ. Nhóm cũng cần thu Events,
+log Agent và Management để phân tích nguyên nhân mất kết nối. Với Kafka, cần đối chiếu cùng một event ID trong log consumer và OpenFaaS. Với Prometheus và Grafana, cần đồng bộ đồng hồ trước khi dùng cùng cửa sổ truy vấn để đánh giá hiệu năng.
+
+\frontchapter{NGUỒN THAM KHẢO}\label{nguux1ed3n-tham-khux1ea3o}
+
+{[}1{]} Apache Software Foundation. Apache CloudStack 4.22 Installation
+Guide và Compatibility Matrix.
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/installguide/}
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/releasenotes/compat.html}
+
+{[}2{]} Apache Software Foundation. KVM Hypervisor Installation.
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/installguide/hypervisor/kvm.html}
+
+{[}3{]} Apache Software Foundation. Configuring Your CloudStack
+Installation.
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/installguide/configuration.html}
+
+{[}4{]} Oracle. A Quick Guide to Using the MySQL APT Repository.
+
+\url{https://dev.mysql.com/doc/mysql-apt-repo-quick-guide/en/}
+
+\url{https://dev.mysql.com/downloads/repo/apt/}
+
+{[}5{]} Apache Software Foundation. Working with Networks -- CloudStack
+Administration Guide.
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/adminguide/networking.html}
+
+{[}6{]} Apache Software Foundation. Working with System Virtual
+Machines.
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/adminguide/systemvm.html}
+
+{[}7{]} Apache Software Foundation. CloudStack API Documentation.
+
+\url{https://cloudstack.apache.org/api.html}
+
+{[}8{]} Apache Software Foundation. Working with Instances -- High
+Availability.
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/adminguide/virtual_machines.html}
+
+{[}9{]} Apache Software Foundation. Reliability -- Host High
+Availability và Out-of-band Management.
+
+\url{https://docs.cloudstack.apache.org/en/4.22.1.0/adminguide/reliability.html}
+
+\paragraph{Tư liệu thực nghiệm của nhóm.} Báo cáo NT533 Nhóm 2, slide CloudStack, ghi chú bàn giao CKS và bốn video demo liệt kê trong phần Tóm tắt.
