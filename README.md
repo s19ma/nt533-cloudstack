@@ -8,6 +8,7 @@
 - [Bài trình chiếu Canva đã bổ sung hai slide Demo 4](https://canva.link/5pnvwyvskqinylp)
 - [Slide Beamer về hạ tầng IaaS (PDF)](tai-lieu/slide-beamer.pdf) · [ZIP tải lên Overleaf](tai-lieu/slide-overleaf.zip) · [Mã Beamer](overleaf/slide)
 - [Kịch bản thuyết trình bốn demo (HTML)](trinh-bay/kich-ban-4-demo.html)
+- [Tải bốn video demo từ GitHub Releases](https://github.com/s19ma/nt533-cloudstack/releases/tag/demo-v1). Bản Demo 4 giữ thời lượng gốc và thay đoạn chứa thông tin đăng nhập bằng hình minh chứng Kafka đã cắt.
 - [Tài liệu lab Kubernetes](tai-lieu/huong-dan-kubernetes.html)
 
 Để dùng Overleaf, tải ZIP tương ứng bằng **New Project → Upload Project**, chọn **XeLaTeX** và biên dịch `main.tex`. Để mở kịch bản, tải file HTML về và mở bằng trình duyệt. Liên kết thư mục video nằm trong phần **Tóm tắt** của báo cáo và có thể cập nhật ở [thong-tin.tex](overleaf/bao-cao/thong-tin.tex).
