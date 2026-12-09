@@ -1,0 +1,23 @@
+{
+  "count": 2,
+  "systemvm": [
+    {
+      "name": "v-1-VM",
+      "hostname": "kvm-01-VMware-Virtual-Platform",
+      "state": "Running",
+      "hypervisor": "KVM",
+      "systemvmtype": "consoleproxy",
+      "agentstate": "Disconnected",
+      "version": "4.22.1.1"
+    },
+    {
+      "name": "s-2-VM",
+      "hostname": "kvm-01-VMware-Virtual-Platform",
+      "state": "Running",
+      "hypervisor": "KVM",
+      "systemvmtype": "secondarystoragevm",
+      "agentstate": "Disconnected",
+      "version": "4.22.1.1"
+    }
+  ]
+}

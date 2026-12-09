@@ -1,0 +1,16 @@
+{
+  "count": 1,
+  "network": [
+    {
+      "name": "defaultGuestNetwork",
+      "type": "Shared",
+      "traffictype": "Guest",
+      "state": "Setup",
+      "cidr": "10.53.0.0/24",
+      "gateway": "10.53.0.10",
+      "netmask": "255.255.255.0",
+      "broadcastdomaintype": "Native",
+      "networkofferingname": "DefaultSharedNetworkOfferingWithSGService"
+    }
+  ]
+}

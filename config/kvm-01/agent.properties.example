@@ -1,0 +1,9 @@
+# Merge into the configuration generated when the host is added.
+private.network.device=cloudbr0
+guest.network.device=cloudbr0
+hypervisor.type=kvm
+port=8250
+public.network.device=cloudbr0
+workers=5
+iscsi.session.cleanup.enabled=false
+vm.migrate.wait=3600

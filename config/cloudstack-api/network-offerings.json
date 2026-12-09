@@ -1,0 +1,206 @@
+{
+  "count": 24,
+  "networkoffering": [
+    {
+      "name": "DefaultSharedNetworkOfferingWithSGService",
+      "traffictype": "Guest",
+      "guestiptype": "Shared",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultSharedNetworkOffering",
+      "traffictype": "Guest",
+      "guestiptype": "Shared",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultTungstenSharedNetworkOfferingWithSGService",
+      "traffictype": "Guest",
+      "guestiptype": "Shared",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultIsolatedNetworkOfferingWithSourceNatService",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Required",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultIsolatedNetworkOffering",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultSharedNetscalerEIPandELBNetworkOffering",
+      "traffictype": "Guest",
+      "guestiptype": "Shared",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultIsolatedNetworkOfferingForVpcNetworks",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultIsolatedNetworkOfferingForVpcNetworksNoLB",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultIsolatedNetworkOfferingForVpcNetworksWithInternalLB",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultL2NetworkOffering",
+      "traffictype": "Guest",
+      "guestiptype": "L2",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultL2NetworkOfferingVlan",
+      "traffictype": "Guest",
+      "guestiptype": "L2",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultL2NetworkOfferingConfigDrive",
+      "traffictype": "Guest",
+      "guestiptype": "L2",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultL2NetworkOfferingConfigDriveVlan",
+      "traffictype": "Guest",
+      "guestiptype": "L2",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultNATNSXNetworkOffering",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true,
+      "networkmode": "NATTED"
+    },
+    {
+      "name": "DefaultRoutedNSXNetworkOffering",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true,
+      "networkmode": "ROUTED"
+    },
+    {
+      "name": "DefaultNATNSXNetworkOfferingForVpc",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true,
+      "networkmode": "NATTED"
+    },
+    {
+      "name": "DefaultRoutedNSXNetworkOfferingForVpc",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true,
+      "networkmode": "ROUTED"
+    },
+    {
+      "name": "DefaultNATNSXNetworkOfferingForVpcWithInternalLB",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true,
+      "networkmode": "NATTED"
+    },
+    {
+      "name": "DefaultRoutedNetrisNetworkOfferingForVpc",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true,
+      "networkmode": "ROUTED"
+    },
+    {
+      "name": "DefaultNATNetrisNetworkOfferingForVpc",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true,
+      "networkmode": "NATTED"
+    },
+    {
+      "name": "QuickCloudNoServices",
+      "traffictype": "Guest",
+      "guestiptype": "Shared",
+      "state": "Enabled",
+      "availability": "Optional",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultNetworkOfferingforKubernetesService",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Required",
+      "isdefault": true
+    },
+    {
+      "name": "DefaultNSXNetworkOfferingforKubernetesService",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Required",
+      "isdefault": true,
+      "networkmode": "NATTED"
+    },
+    {
+      "name": "DefaultNSXVPCNetworkOfferingforKubernetesService",
+      "traffictype": "Guest",
+      "guestiptype": "Isolated",
+      "state": "Enabled",
+      "availability": "Required",
+      "isdefault": true,
+      "networkmode": "NATTED"
+    }
+  ]
+}

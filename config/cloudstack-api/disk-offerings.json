@@ -1,0 +1,37 @@
+{
+  "count": 4,
+  "diskoffering": [
+    {
+      "name": "Small",
+      "disksize": 5,
+      "iscustomized": false,
+      "provisioningtype": "thin",
+      "state": "Active",
+      "storagetype": "shared"
+    },
+    {
+      "name": "Medium",
+      "disksize": 20,
+      "iscustomized": false,
+      "provisioningtype": "thin",
+      "state": "Active",
+      "storagetype": "shared"
+    },
+    {
+      "name": "Large",
+      "disksize": 100,
+      "iscustomized": false,
+      "provisioningtype": "thin",
+      "state": "Active",
+      "storagetype": "shared"
+    },
+    {
+      "name": "Custom",
+      "disksize": 0,
+      "iscustomized": true,
+      "provisioningtype": "thin",
+      "state": "Active",
+      "storagetype": "shared"
+    }
+  ]
+}

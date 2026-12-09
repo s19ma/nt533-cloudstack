@@ -1,0 +1,13 @@
+# Let NetworkManager manage all devices on this system
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    ens35:
+      dhcp4: false
+      addresses: [10.53.0.10/24]
+      routes:
+        - to: default
+          via: 10.53.0.1
+      nameservers:
+        addresses: [10.53.0.1, 1.1.1.1]

@@ -1,0 +1,17 @@
+{
+  "count": 1,
+  "host": [
+    {
+      "name": "kvm-01-VMware-Virtual-Platform",
+      "ipaddress": "10.53.0.11",
+      "state": "Alert",
+      "resourcestate": "Enabled",
+      "hypervisor": "KVM",
+      "version": "4.22.1.1",
+      "arch": "x86_64",
+      "cpunumber": 4,
+      "memorytotal": 4936085504,
+      "clustername": "KVM-Cluster-01"
+    }
+  ]
+}

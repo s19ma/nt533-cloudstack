@@ -1,0 +1,15 @@
+{
+  "count": 1,
+  "cluster": [
+    {
+      "name": "KVM-Cluster-01",
+      "zonename": "NT533-Basic",
+      "podname": "Pod-01",
+      "hypervisortype": "KVM",
+      "allocationstate": "Enabled",
+      "managedstate": "Managed",
+      "cpuovercommitratio": "1.0",
+      "memoryovercommitratio": "1.0"
+    }
+  ]
+}

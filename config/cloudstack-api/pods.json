@@ -1,0 +1,12 @@
+{
+  "count": 1,
+  "pod": [
+    {
+      "name": "Pod-01",
+      "zonename": "NT533-Basic",
+      "allocationstate": "Enabled",
+      "gateway": "10.53.0.10",
+      "netmask": "255.255.255.0"
+    }
+  ]
+}

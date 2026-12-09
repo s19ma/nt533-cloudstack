@@ -13,6 +13,10 @@
 
 Để dùng Overleaf, tải ZIP tương ứng bằng **New Project → Upload Project**, chọn **XeLaTeX** và biên dịch `main.tex`. Để mở kịch bản, tải file HTML về và mở bằng trình duyệt. Liên kết thư mục video nằm trong phần **Tóm tắt** của báo cáo và có thể cập nhật ở [thong-tin.tex](overleaf/bao-cao/thong-tin.tex).
 
+## Source config của đồ án
+
+[Cấu hình CloudStack, KVM, MySQL và NFS](config/README.md) gồm các tệp cấu hình mạng, mẫu tham số Management và agent, cùng dữ liệu CloudStack API đã lọc từ hai gói đồ án của nhóm.
+
 ## Hạ tầng
 
 | Thành phần | Vai trò |

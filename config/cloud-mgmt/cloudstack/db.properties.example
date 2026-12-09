@@ -1,0 +1,10 @@
+# Merge these settings into the generated configuration.
+db.cloud.host=localhost
+db.cloud.driver=jdbc:mysql
+db.cloud.port=3306
+db.cloud.name=cloud
+db.cloud.encryption.type=file
+db.usage.host=localhost
+db.usage.driver=jdbc:mysql
+db.usage.port=3306
+db.usage.name=cloud_usage

@@ -1,0 +1,17 @@
+network:
+  version: 2
+  renderer: NetworkManager
+  ethernets:
+    ens33:
+      dhcp4: true
+    ens35:
+      dhcp4: false
+      dhcp6: false
+  bridges:
+    cloudbr0:
+      interfaces: [ens35]
+      dhcp4: false
+      dhcp6: false
+      addresses: [10.53.0.11/24]
+      parameters:
+        stp: false

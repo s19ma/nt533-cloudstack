@@ -1,0 +1,38 @@
+{
+  "count": 3,
+  "template": [
+    {
+      "name": "Ubuntu-24.04-KVM",
+      "format": "QCOW2",
+      "hypervisor": "KVM",
+      "arch": "x86_64",
+      "size": 3758096384,
+      "ispublic": false,
+      "isready": true,
+      "templatetype": "USER",
+      "forcks": false
+    },
+    {
+      "name": "SystemVM Template (KVM)",
+      "format": "QCOW2",
+      "hypervisor": "KVM",
+      "arch": "x86_64",
+      "size": 5242880000,
+      "ispublic": false,
+      "isready": true,
+      "templatetype": "SYSTEM",
+      "forcks": false
+    },
+    {
+      "name": "CentOS 5.5(64-bit) no GUI (KVM)",
+      "format": "QCOW2",
+      "hypervisor": "KVM",
+      "arch": "x86_64",
+      "size": 8589934592,
+      "ispublic": true,
+      "isready": true,
+      "templatetype": "BUILTIN",
+      "forcks": false
+    }
+  ]
+}

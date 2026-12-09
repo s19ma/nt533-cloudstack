@@ -1,0 +1,35 @@
+{
+  "count": 3,
+  "serviceoffering": [
+    {
+      "name": "HA Instance",
+      "cpunumber": 1,
+      "cpuspeed": 500,
+      "memory": 512,
+      "rootdisksize": 0,
+      "offerha": true,
+      "state": "Active",
+      "storagetype": "shared"
+    },
+    {
+      "name": "Small Instance",
+      "cpunumber": 1,
+      "cpuspeed": 500,
+      "memory": 512,
+      "rootdisksize": 0,
+      "offerha": false,
+      "state": "Active",
+      "storagetype": "shared"
+    },
+    {
+      "name": "Medium Instance",
+      "cpunumber": 1,
+      "cpuspeed": 1000,
+      "memory": 1024,
+      "rootdisksize": 0,
+      "offerha": false,
+      "state": "Active",
+      "storagetype": "shared"
+    }
+  ]
+}

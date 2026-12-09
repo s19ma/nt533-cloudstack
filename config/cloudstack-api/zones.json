@@ -1,0 +1,13 @@
+{
+  "count": 1,
+  "zone": [
+    {
+      "name": "NT533-Basic",
+      "networktype": "Basic",
+      "allocationstate": "Enabled",
+      "localstorageenabled": false,
+      "securitygroupsenabled": true,
+      "type": "Core"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "count": 1,
+  "imagestore": [
+    {
+      "name": "secondary-storage",
+      "protocol": "nfs",
+      "scope": "ZONE",
+      "readonly": false
+    }
+  ]
+}

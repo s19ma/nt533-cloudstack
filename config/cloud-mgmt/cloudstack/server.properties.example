@@ -1,0 +1,5 @@
+context.path=/client
+http.enable=true
+http.port=8080
+https.enable=false
+https.port=8443

@@ -1,0 +1,61 @@
+{
+  "count": 14,
+  "configuration": [
+    {
+      "name": "cloud.kubernetes.service.enabled",
+      "value": "true"
+    },
+    {
+      "name": "ha.vm.restart.hostup",
+      "value": "true"
+    },
+    {
+      "name": "ha.workers",
+      "value": "5"
+    },
+    {
+      "name": "kvm.ha.activity.check.failure.ratio",
+      "value": "0.7"
+    },
+    {
+      "name": "kvm.ha.activity.check.interval",
+      "value": "60"
+    },
+    {
+      "name": "kvm.ha.activity.check.max.attempts",
+      "value": "10"
+    },
+    {
+      "name": "kvm.ha.activity.check.timeout",
+      "value": "60"
+    },
+    {
+      "name": "kvm.ha.degraded.max.period",
+      "value": "300"
+    },
+    {
+      "name": "kvm.ha.fence.on.storage.heartbeat.failure",
+      "value": "false"
+    },
+    {
+      "name": "kvm.ha.fence.timeout",
+      "value": "60"
+    },
+    {
+      "name": "kvm.ha.health.check.timeout",
+      "value": "10"
+    },
+    {
+      "name": "kvm.ha.recover.failure.threshold",
+      "value": "1"
+    },
+    {
+      "name": "kvm.ha.recover.timeout",
+      "value": "60"
+    },
+    {
+      "name": "kvm.ha.recover.wait.period",
+      "value": "600"
+    }
+  ]
+}

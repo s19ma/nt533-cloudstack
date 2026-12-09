@@ -1,0 +1,15 @@
+{
+  "count": 1,
+  "storagepool": [
+    {
+      "name": "primary-storage",
+      "ipaddress": "10.53.0.10",
+      "path": "/export/primary",
+      "state": "Up",
+      "hypervisor": "KVM",
+      "type": "NetworkFilesystem",
+      "scope": "CLUSTER",
+      "capacitybytes": 105356722176
+    }
+  ]
+}
